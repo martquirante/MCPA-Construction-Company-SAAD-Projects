@@ -1,12 +1,11 @@
 # Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
 # More GitHub Actions for Azure: https://github.com/Azure/actions
 
-name: Build and deploy Node.js app to Azure Web App - mcpa-backend
+# Disabled automatic push deployment: Render (mcpaconstruction.onrender.com) is now the primary backend host
+# (auto-deploys on push to main) and Vercel (mcpa-backend.vercel.app) is the backup backend.
+name: Build and deploy Node.js app to Azure Web App - mcpa-backend (Manual Legacy)
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 jobs:

@@ -46,7 +46,7 @@ realtimeService.initWebSocket(server);
 // Initialize Socket.IO WebRTC signaling engine for video calls
 webrtcSignalingService.init(server);
 
-// Trust reverse proxies (Azure App Service / Vercel Edge / Cloudflare)
+// Trust reverse proxies (Render / Vercel Edge / Cloudflare)
 app.set("trust proxy", 1);
 
 // Rate limiters for security against brute-force and email flooding
@@ -108,11 +108,24 @@ app.use("/uploads", express.static(uploadsRoot));
 // -----------------------------------------------------------------------------
 // ROOT STATUS ROUTE
 // -----------------------------------------------------------------------------
+const getActiveCloudLabel = () => {
+  if (process.env.RENDER || process.env.RENDER_SERVICE_ID || process.env.RENDER_EXTERNAL_URL) {
+    return "Render Web Service (Primary Backend)";
+  }
+  if (process.env.VERCEL || process.env.VERCEL_ENV) {
+    return "Vercel Serverless (Backup Backend)";
+  }
+  if (process.env.WEBSITE_SITE_NAME) {
+    return "Azure App Service (Legacy)";
+  }
+  return "Local Development Server";
+};
+
 app.get("/", (req, res) => {
   res.json({
     status: "ONLINE",
     message: "MCPA Enterprise Backend API is running successfully.",
-    cloud: "Azure App Service (Japan East - Always On)",
+    cloud: getActiveCloudLabel(),
   });
 });
 
@@ -131,6 +144,11 @@ app.get("/api/health", async (req, res) => {
     status: "HEALTHY",
     timestamp: new Date().toISOString(),
     service: "MCPA Construction & Supply Backend API",
+    hosting: {
+      primary: "Render (mcpaconstruction.onrender.com)",
+      backup: "Vercel (mcpa-backend.vercel.app)",
+      active: getActiveCloudLabel(),
+    },
     database: {
       activeProvider: db.getActiveProviderName(),
       isFailoverActive: db.isFailoverActive,
@@ -859,15 +877,18 @@ app.get("/api/campaigns/track/click/:campaignId/:email", (req, res) => emailMark
 
 // Startup & Database Sync
 if (!process.env.VERCEL) {
-  initializeDatabase().then(() => {
-    // Start automated campaign scheduler
-    startCampaignScheduler();
+  // Bind HTTP port immediately so Render port scan & health checks succeed without waiting for remote DB migrations
+  server.listen(PORT, "0.0.0.0", () => {
+    console.log(`\n\x1b[32m[SERVER] MCPA Enterprise Backend listening on http://localhost:${PORT} (${getActiveCloudLabel()})\x1b[0m`);
+    console.log(`[DATABASE] Active DB Provider: \x1b[33m${db.getActiveProviderName()}\x1b[0m`);
+    console.log(`[STORAGE] Cloud Storage: \x1b[36mAzure Blob (Tier 1 Primary) -> Supabase Storage (Tier 2 Backup) -> Neon S3 (Tier 3 Standby)\x1b[0m`);
+    console.log(`[REALTIME] WebSocket hub active on ws://localhost:${PORT}/ws/accounts & SSE on /api/admin/realtime-stream\n`);
+  });
 
-    server.listen(PORT, () => {
-      console.log(`\n\x1b[32m[SERVER] MCPA Enterprise Backend listening on http://localhost:${PORT}\x1b[0m`);
-      console.log(`[DATABASE] Active DB Provider: \x1b[33m${db.getActiveProviderName()}\x1b[0m`);
-      console.log(`[STORAGE] Cloud Storage: \x1b[36mAzure Blob (Tier 1 Primary) -> Supabase Storage (Tier 2 Backup) -> Neon S3 (Tier 3 Standby)\x1b[0m`);
-      console.log(`[REALTIME] WebSocket hub active on ws://localhost:${PORT}/ws/accounts & SSE on /api/admin/realtime-stream\n`);
+  initializeDatabase()
+    .then(() => {
+      // Start automated campaign scheduler
+      startCampaignScheduler();
 
       // Non-blocking self-healing reconciliation check
       setTimeout(() => {
@@ -875,8 +896,10 @@ if (!process.env.VERCEL) {
           console.warn("[SERVER] Startup storage reconciliation warning:", err.message);
         });
       }, 5000);
+    })
+    .catch((err) => {
+      console.error("[SERVER] Startup initialization error:", err.message);
     });
-  });
 }
 
 module.exports = app;

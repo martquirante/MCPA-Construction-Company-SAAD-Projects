@@ -23,7 +23,7 @@ const hasTurnServer = (servers) => {
 
 /**
  * Dynamically fetches ICE servers from Next.js API (/api/webrtc/ice-servers)
- * or Azure backend API (${serverUrl}/api/webrtc/ice-servers).
+ * or Render/Vercel backend API (${serverUrl}/api/webrtc/ice-servers).
  * Returns fresh Cloudflare Calls Realtime Edge TURN credentials.
  */
 export const fetchIceServers = async () => {
@@ -46,7 +46,7 @@ export const fetchIceServers = async () => {
     // Next.js route not reachable, continue to backend
   }
 
-  // 2. Try Azure backend API endpoint (holds live Cloudflare Calls TURN credentials)
+  // 2. Try Backend API endpoint (holds live Cloudflare Calls TURN credentials)
   try {
     const serverUrl = getSignalingServerUrl();
     const endpoint = `${serverUrl}/api/webrtc/ice-servers`;
@@ -55,7 +55,7 @@ export const fetchIceServers = async () => {
       const data = await res.json();
       if (data.iceServers && data.iceServers.length > 0 && hasTurnServer(data.iceServers)) {
         cachedDynamicIceServers = data.iceServers;
-        console.log("[WEBRTC] Successfully fetched TURN ICE servers from Azure backend:", data.iceServers.length, data.source);
+        console.log("[WEBRTC] Successfully fetched TURN ICE servers from backend:", data.iceServers.length, data.source);
         return cachedDynamicIceServers;
       }
     }
@@ -312,7 +312,7 @@ export class WebRTCPeerManager {
       pendingCandidates: [],
     };
 
-    // Update with dynamic Azure TURN credentials if available
+    // Update with dynamic backend TURN credentials if available
     if (!cachedDynamicIceServers) {
       fetchIceServers()
         .then((servers) => {
@@ -324,7 +324,7 @@ export class WebRTCPeerManager {
                 bundlePolicy: "max-bundle",
                 rtcpMuxPolicy: "require",
               });
-              console.log(`[WEBRTC MESH] Updated peer ${socketId} with dynamic Azure TURN servers.`);
+              console.log(`[WEBRTC MESH] Updated peer ${socketId} with dynamic TURN servers.`);
             } catch (e) {}
           }
         })

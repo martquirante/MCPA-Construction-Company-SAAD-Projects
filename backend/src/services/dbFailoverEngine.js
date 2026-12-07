@@ -8,9 +8,12 @@ class DbFailoverEngine {
     this.azureConnStr = process.env.AZURE_POSTGRES_CONNECTION_STRING || "";
     this.localConnStr = process.env.LOCAL_DB_CONNECTION || "";
     
-    // Strict environment guard: identify production vs localhost development
+    // Strict environment guard: identify cloud production (Render, Vercel, AWS, Azure) vs localhost development
     this.isProduction =
       process.env.NODE_ENV === "production" ||
+      Boolean(process.env.RENDER) ||
+      Boolean(process.env.RENDER_SERVICE_ID) ||
+      Boolean(process.env.RENDER_EXTERNAL_URL) ||
       Boolean(process.env.VERCEL) ||
       Boolean(process.env.VERCEL_ENV) ||
       Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME) ||
@@ -41,16 +44,17 @@ class DbFailoverEngine {
       }
     }
 
-    // Supabase Connection Pooler (IPv4 compatible Transaction Mode on port 6543, ideal for Azure App Service, Vercel & AWS)
+    // Supabase Connection Pooler (IPv4 compatible Transaction Mode on port 6543, ideal for Render, Vercel & cloud runtimes)
     let poolerConn = "";
     if (autoPassword) {
       poolerConn = `postgres://postgres.${autoProjectRef}:${encodeURIComponent(autoPassword)}@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres`;
     }
 
-    // On Cloud / Production platforms (Azure, Vercel, AWS): direct db.<ref>.supabase.co lacks IPv4 resolution, so route to IPv4 Pooler
-    if ((this.isProduction || Boolean(process.env.WEBSITE_SITE_NAME)) && poolerConn) {
-      resolvedSupabaseConn = poolerConn;
-    } else if (!resolvedSupabaseConn && poolerConn) {
+    // On Cloud / Production platforms (Render, Vercel, AWS, Azure): direct db.<ref>.supabase.co is IPv6-only and triggers ENETUNREACH on IPv4-only containers, so route to IPv4 Pooler
+    const isDirectSupabaseHost = Boolean(
+      resolvedSupabaseConn && /@db\.[^.]+\.supabase\.co/i.test(resolvedSupabaseConn)
+    );
+    if ((this.isProduction && isDirectSupabaseHost && poolerConn) || (!resolvedSupabaseConn && poolerConn)) {
       resolvedSupabaseConn = poolerConn;
     }
     this.supabaseConnStr = resolvedSupabaseConn;
@@ -95,7 +99,7 @@ class DbFailoverEngine {
         ssl: isSsl ? { rejectUnauthorized: false } : false,
         connectionTimeoutMillis: 4000,
         idleTimeoutMillis: 10000,
-        max: this.isProduction ? 2 : 5,
+        max: process.env.VERCEL ? 2 : 5,
       });
 
       // Crucial: Handle errors on idle clients so ECONNRESET / cloud idle timeouts do not crash the Node.js process
@@ -630,8 +634,14 @@ class DbFailoverEngine {
     const code = err.code || "";
     return (
       code === "ECONNREFUSED" ||
+      code === "ECONNRESET" ||
       code === "ETIMEDOUT" ||
       code === "ENOTFOUND" ||
+      code === "ENETUNREACH" ||
+      code === "EHOSTUNREACH" ||
+      code === "EAI_AGAIN" ||
+      code === "EPIPE" ||
+      code === "ENOBUFS" ||
       code === "57P01" || // admin_shutdown
       code === "57P02" || // crash_shutdown
       code === "57P03" || // cannot_connect_now
@@ -639,6 +649,10 @@ class DbFailoverEngine {
       code === "08001" || // unable_to_establish_sqlconnection
       msg.includes("timeout") ||
       msg.includes("connection terminated") ||
+      msg.includes("connection closed") ||
+      msg.includes("socket hang up") ||
+      msg.includes("enetunreach") ||
+      msg.includes("ehostunreach") ||
       msg.includes("refused")
     );
   }

@@ -55,11 +55,12 @@ class WebRTCSignalingService {
     this.io = new Server(httpServer, {
       cors: {
         origin: (origin, callback) => {
-          // Allow local development, LAN, Vercel deployments, and custom production domains
+          // Allow local development, LAN, Render, Vercel deployments, and custom production domains
           if (
             !origin ||
             origin.includes("localhost") ||
             origin.includes("127.0.0.1") ||
+            origin.includes("onrender.com") ||
             origin.includes("vercel.app") ||
             origin.includes("mcpaconstruction.com")
           ) {

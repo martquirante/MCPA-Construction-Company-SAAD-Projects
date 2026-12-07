@@ -59,28 +59,33 @@ export async function GET() {
     }
   }
 
-  // 2. Proxy to Azure backend which already holds the active Cloudflare TURN configuration
-  try {
-    const azureBackendUrl = "https://mcpa-backend-gvcjbnh7dragbtc4.japaneast-01.azurewebsites.net";
-    const azureRes = await fetch(`${azureBackendUrl}/api/webrtc/ice-servers`, {
-      cache: "no-store",
-    });
-    if (azureRes.ok) {
-      const azureData = await azureRes.json();
-      const hasTurn =
-        azureData &&
-        Array.isArray(azureData.iceServers) &&
-        azureData.iceServers.some((s) => {
-          const urls = Array.isArray(s?.urls) ? s.urls : [s?.urls];
-          return urls.some((u) => typeof u === "string" && (u.startsWith("turn:") || u.startsWith("turns:")));
-        });
+  // 2. Proxy to Render primary backend (fallback to Vercel backup backend) which holds the active Cloudflare TURN configuration
+  const backendCandidates = [
+    process.env.BACKEND_API_URL || "https://mcpaconstruction.onrender.com",
+    "https://mcpa-backend.vercel.app",
+  ];
+  for (const backendUrl of backendCandidates) {
+    try {
+      const backendRes = await fetch(`${backendUrl}/api/webrtc/ice-servers`, {
+        cache: "no-store",
+      });
+      if (backendRes.ok) {
+        const backendData = await backendRes.json();
+        const hasTurn =
+          backendData &&
+          Array.isArray(backendData.iceServers) &&
+          backendData.iceServers.some((s) => {
+            const urls = Array.isArray(s?.urls) ? s.urls : [s?.urls];
+            return urls.some((u) => typeof u === "string" && (u.startsWith("turn:") || u.startsWith("turns:")));
+          });
 
-      if (hasTurn) {
-        return NextResponse.json(azureData);
+        if (hasTurn) {
+          return NextResponse.json(backendData);
+        }
       }
+    } catch (backendErr) {
+      console.warn(`[WEBRTC API] Failed to proxy from backend (${backendUrl}):`, backendErr?.message || backendErr);
     }
-  } catch (azureErr) {
-    console.warn("[WEBRTC API] Failed to proxy from Azure backend:", azureErr?.message || azureErr);
   }
 
   // 3. Fallback: Google & Twilio STUN

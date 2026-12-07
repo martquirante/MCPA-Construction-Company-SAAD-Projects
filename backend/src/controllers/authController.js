@@ -2427,7 +2427,10 @@ class AuthController {
         success: true,
         message: "Email verification link has been dispatched to your inbox.",
         email: normalizedEmail,
-        devVerificationUrl: process.env.NODE_ENV !== "production" ? result.verificationUrl : undefined,
+        devVerificationUrl:
+          process.env.NODE_ENV !== "production" && !process.env.RENDER && !process.env.VERCEL
+            ? result.verificationUrl
+            : undefined,
       });
     } catch (err) {
       console.error("[AuthController.sendRegistrationVerification] Error:", err);

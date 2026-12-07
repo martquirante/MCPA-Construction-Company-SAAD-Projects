@@ -5,9 +5,13 @@
   "main": "index.js",
   "scripts": {
     "start": "node src/server.js",
+    "build": "node --check src/server.js",
     "dev": "node --watch src/server.js",
     "init-db": "node src/scripts/initDb.js",
     "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   },
   "keywords": [],
   "author": "",

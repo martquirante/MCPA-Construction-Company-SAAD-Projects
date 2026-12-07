@@ -4,7 +4,7 @@
  * Automatically routes WebRTC signaling to:
  * - Local Machine (http://localhost:5000) when on localhost
  * - LAN / Wi-Fi Device (http://<your-lan-ip>:5000) when accessing from a phone or other computer on the same Wi-Fi
- * - Cloud Production (Azure Web App) when running on Vercel or custom domain
+ * - Cloud Production (Render primary backend, Vercel backup) when running on Vercel or custom domain
  */
 export const getSignalingServerUrl = () => {
   if (typeof window === "undefined") return "http://localhost:5000";
@@ -23,6 +23,6 @@ export const getSignalingServerUrl = () => {
     return `http://${host}:5000`;
   }
 
-  // Cloud Production deployment (Vercel connecting to Azure backend)
-  return "https://mcpa-backend-gvcjbnh7dragbtc4.japaneast-01.azurewebsites.net";
+  // Cloud Production deployment (Vercel frontend connecting to Render primary backend)
+  return "https://mcpaconstruction.onrender.com";
 };

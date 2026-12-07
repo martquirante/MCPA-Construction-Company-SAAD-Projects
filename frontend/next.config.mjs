@@ -40,6 +40,10 @@ const nextConfig = {
       },
       {
         protocol: "https",
+        hostname: "mcpaconstruction.onrender.com",
+      },
+      {
+        protocol: "https",
         hostname: "mcpa-backend.vercel.app",
       },
       {
@@ -64,7 +68,7 @@ const nextConfig = {
     const backendUrl =
       process.env.BACKEND_API_URL ||
       (process.env.NODE_ENV === "production"
-        ? "https://mcpa-backend-gvcjbnh7dragbtc4.japaneast-01.azurewebsites.net"
+        ? "https://mcpaconstruction.onrender.com"
         : "http://localhost:5000");
     return [
       {
