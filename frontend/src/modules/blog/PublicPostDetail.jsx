@@ -27,7 +27,9 @@ import {
   Sparkles,
 } from "lucide-react";
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+const API_BASE = process.env.NEXT_PUBLIC_BACKEND_GATEWAY_URL
+  ? ""
+  : (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
 
 export default function PublicPostDetail({ slug }) {
   const router = useRouter();

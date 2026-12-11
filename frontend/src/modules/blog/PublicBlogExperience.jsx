@@ -40,7 +40,9 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+const API_BASE = process.env.NEXT_PUBLIC_BACKEND_GATEWAY_URL
+  ? ""
+  : (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
 
 function formatPublishDate(dateStr) {
   if (!dateStr) return "Just now";

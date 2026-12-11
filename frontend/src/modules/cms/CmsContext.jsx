@@ -2,7 +2,9 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+const API_BASE = process.env.NEXT_PUBLIC_BACKEND_GATEWAY_URL
+  ? ""
+  : (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
 
 export const DEFAULT_CMS_THEME = {
   primaryColor: "#f59e0b",

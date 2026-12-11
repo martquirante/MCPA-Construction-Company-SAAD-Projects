@@ -3256,7 +3256,9 @@ export default function AccountsTab({ clientBriefs = [] }) {
         window.location.port === "3000"
           ? `${window.location.hostname}:5000`
           : window.location.host;
-      ws = new WebSocket(`${wsProto}//${host}/ws/accounts`);
+      const gateway = process.env.NEXT_PUBLIC_BACKEND_GATEWAY_URL;
+      const websocketOrigin = gateway ? gateway.replace(/^http/, "ws") : `${wsProto}//${host}`;
+      ws = new WebSocket(`${websocketOrigin}/ws/accounts`);
 
       ws.onopen = () => {};
 

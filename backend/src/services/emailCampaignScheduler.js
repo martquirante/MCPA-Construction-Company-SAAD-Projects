@@ -12,11 +12,13 @@ const { compileCampaignHtml, compileCampaignPlainText } = require("./emailTempla
 let isRunning = false;
 
 async function checkAndDispatchScheduledCampaigns() {
-  if (isRunning) return;
+  // Azure and Render claim from the same database, including during host failover.
+  const campaignStore = db.isProduction ? db.supabasePool : db;
+  if (isRunning || !campaignStore) return;
   isRunning = true;
 
   try {
-    const pending = await db.query(`
+    const pending = await campaignStore.query(`
       SELECT * FROM public.email_campaigns
       WHERE status = 'SCHEDULED' 
         AND scheduled_at <= NOW()
@@ -29,14 +31,18 @@ async function checkAndDispatchScheduledCampaigns() {
       return;
     }
 
-    for (const campaign of pending.rows) {
-      console.log(`[CampaignScheduler] Auto-triggering scheduled campaign #${campaign.campaign_id}: "${campaign.title}"`);
-
-      // Mark as SENDING
-      await db.query(
-        "UPDATE public.email_campaigns SET status = 'SENDING', updated_at = NOW() WHERE campaign_id = $1;",
-        [campaign.campaign_id]
+    for (const { campaign_id } of pending.rows) {
+      const claim = await campaignStore.query(
+        `UPDATE public.email_campaigns
+         SET status = 'SENDING', updated_at = NOW()
+         WHERE campaign_id = $1 AND status = 'SCHEDULED' AND scheduled_at <= NOW()
+         RETURNING *;`,
+        [campaign_id]
       );
+      if (!claim.rows?.length) continue;
+
+      const campaign = claim.rows[0];
+      console.log(`[CampaignScheduler] Auto-triggering scheduled campaign #${campaign.campaign_id}: "${campaign.title}"`);
 
       // Resolve audience (multi-source robust resolution)
       let query = `

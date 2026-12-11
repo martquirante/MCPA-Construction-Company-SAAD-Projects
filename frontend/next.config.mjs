@@ -1,5 +1,10 @@
+const backendGatewayUrl = process.env.BACKEND_GATEWAY_URL?.replace(/\/+$/, "");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: {
+    NEXT_PUBLIC_BACKEND_GATEWAY_URL: backendGatewayUrl || "",
+  },
   compress: true,
   reactStrictMode: true,
   productionBrowserSourceMaps: false,
@@ -44,6 +49,10 @@ const nextConfig = {
       },
       {
         protocol: "https",
+        hostname: "mcpaconstruction-bygcftb0dmf9e4fq.japaneast-01.azurewebsites.net",
+      },
+      {
+        protocol: "https",
         hostname: "mcpa-backend.vercel.app",
       },
       {
@@ -66,6 +75,7 @@ const nextConfig = {
   },
   async rewrites() {
     const backendUrl =
+      backendGatewayUrl ||
       process.env.BACKEND_API_URL ||
       (process.env.NODE_ENV === "production"
         ? "https://mcpaconstruction.onrender.com"

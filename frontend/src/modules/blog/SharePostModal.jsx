@@ -19,7 +19,9 @@ import {
   LinkedInIcon,
 } from "@/modules/shared/Icons";
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+const API_BASE = process.env.NEXT_PUBLIC_BACKEND_GATEWAY_URL
+  ? ""
+  : (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
 
 // Custom SVG Icons for WhatsApp, Telegram, Viber
 function WhatsAppIcon({ className = "w-5 h-5" }) {

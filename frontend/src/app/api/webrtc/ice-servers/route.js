@@ -59,15 +59,19 @@ export async function GET() {
     }
   }
 
-  // 2. Proxy to Render primary backend (fallback to Vercel backup backend) which holds the active Cloudflare TURN configuration
-  const backendCandidates = [
-    process.env.BACKEND_API_URL || "https://mcpaconstruction.onrender.com",
-    "https://mcpa-backend.vercel.app",
-  ];
+  // 2. Ask the active backend for its TURN configuration.
+  const gatewayUrl = process.env.NEXT_PUBLIC_BACKEND_GATEWAY_URL;
+  const backendCandidates = gatewayUrl
+    ? [gatewayUrl]
+    : [
+        process.env.BACKEND_API_URL || "https://mcpaconstruction.onrender.com",
+        "https://mcpa-backend.vercel.app",
+      ];
   for (const backendUrl of backendCandidates) {
     try {
       const backendRes = await fetch(`${backendUrl}/api/webrtc/ice-servers`, {
         cache: "no-store",
+        signal: AbortSignal.timeout(12_000),
       });
       if (backendRes.ok) {
         const backendData = await backendRes.json();

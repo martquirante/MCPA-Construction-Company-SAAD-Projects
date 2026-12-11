@@ -1,0 +1,17 @@
+name = "mcpa-backend-routing"
+main = "src/worker.mjs"
+compatibility_date = "2026-12-11"
+workers_dev = true
+preview_urls = false
+
+[vars]
+AZURE_ORIGIN = "https://mcpaconstruction-bygcftb0dmf9e4fq.japaneast-01.azurewebsites.net"
+RENDER_ORIGIN = "https://mcpaconstruction.onrender.com"
+
+[[durable_objects.bindings]]
+name = "BACKEND_HEALTH"
+class_name = "BackendHealth"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["BackendHealth"]

@@ -5,6 +5,7 @@ const express = require("express");
 const cors = require("cors");
 const fs = require("fs");
 const multer = require("multer");
+const { randomUUID } = require("node:crypto");
 
 const db = require("./services/dbFailoverEngine");
 const storage = require("./services/storageService");
@@ -43,8 +44,16 @@ const PORT = process.env.PORT || 5000;
 // Initialize native WebSocket server on the HTTP server instance (/ws/accounts)
 realtimeService.initWebSocket(server);
 
-// Initialize Socket.IO WebRTC signaling engine for video calls
-webrtcSignalingService.init(server);
+// Preserve Engine.IO polling and upgrade sessions on their original cloud host.
+const signaling = webrtcSignalingService.init(server);
+const cloudHost = process.env.WEBSITE_SITE_NAME
+  ? "azure"
+  : process.env.RENDER || process.env.RENDER_SERVICE_ID || process.env.RENDER_EXTERNAL_URL
+    ? "render"
+    : null;
+if (cloudHost) {
+  signaling.engine.generateId = () => `${cloudHost}-${randomUUID()}`;
+}
 
 // Trust reverse proxies (Render / Vercel Edge / Cloudflare)
 app.set("trust proxy", 1);
@@ -109,14 +118,14 @@ app.use("/uploads", express.static(uploadsRoot));
 // ROOT STATUS ROUTE
 // -----------------------------------------------------------------------------
 const getActiveCloudLabel = () => {
-  if (process.env.RENDER || process.env.RENDER_SERVICE_ID || process.env.RENDER_EXTERNAL_URL) {
-    return "Render Web Service (Primary Backend)";
+  if (cloudHost === "azure") {
+    return "Azure App Service (Primary Backend)";
+  }
+  if (cloudHost === "render") {
+    return "Render Web Service (Standby Backend)";
   }
   if (process.env.VERCEL || process.env.VERCEL_ENV) {
-    return "Vercel Serverless (Backup Backend)";
-  }
-  if (process.env.WEBSITE_SITE_NAME) {
-    return "Azure App Service (Legacy)";
+    return "Vercel Serverless";
   }
   return "Local Development Server";
 };
@@ -145,8 +154,8 @@ app.get("/api/health", async (req, res) => {
     timestamp: new Date().toISOString(),
     service: "MCPA Construction & Supply Backend API",
     hosting: {
-      primary: "Render (mcpaconstruction.onrender.com)",
-      backup: "Vercel (mcpa-backend.vercel.app)",
+      primary: "Azure (mcpaconstruction)",
+      backup: "Render (mcpaconstruction.onrender.com)",
       active: getActiveCloudLabel(),
     },
     database: {
@@ -166,6 +175,20 @@ app.get("/api/health", async (req, res) => {
       backup: "Resend API",
     },
   });
+});
+
+// Keep hosting readiness separate from the diagnostic health response.
+app.get("/api/ready", async (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    if (!process.env.JWT_SECRET || (!db.supabasePool && !db.neonPool)) {
+      return res.status(503).json({ ready: false });
+    }
+    await db.query("SELECT 1 FROM public.users LIMIT 1");
+    return res.json({ ready: true });
+  } catch {
+    return res.status(503).json({ ready: false });
+  }
 });
 
 // -----------------------------------------------------------------------------
