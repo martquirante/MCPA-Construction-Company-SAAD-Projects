@@ -1,5 +1,6 @@
 "use client";
 
+import { COMPANY_PHONE, COMPANY_TEL } from "@/modules/shared/companyIdentity";
 import { useState, useEffect, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -254,16 +255,16 @@ function BookingPageContent() {
                           Direct Mobile &amp; Viber
                         </span>
                         <a
-                          href="tel:+639497758239"
+                          href={COMPANY_TEL}
                           className="text-base font-semibold text-neutral-900 dark:text-white font-mono hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
                         >
-                          +63 949 775 8239
+                          {COMPANY_PHONE}
                         </a>
                       </div>
 
                       <div className="flex items-center gap-2">
                         <a
-                          href="tel:+639497758239"
+                          href={COMPANY_TEL}
                           className="px-4 py-2 rounded-md bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 text-xs font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
                         >
                           <Phone className="w-3.5 h-3.5" />
@@ -271,7 +272,7 @@ function BookingPageContent() {
                         </a>
                         <button
                           type="button"
-                          onClick={() => handleCopyPhone("+63 949 775 8239")}
+                          onClick={() => handleCopyPhone(COMPANY_PHONE)}
                           className="px-3.5 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-200 text-xs font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           {copiedPhone ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}

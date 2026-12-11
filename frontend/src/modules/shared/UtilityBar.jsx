@@ -10,6 +10,7 @@ import {
   setThemePreference,
 } from "./SystemThemeSync";
 import { useLanguage } from "./LanguageContext";
+import { COMPANY_EMAIL, COMPANY_MAILTO, COMPANY_PHONE, COMPANY_TEL } from "./companyIdentity";
 import {
   ChevronDownIcon,
   CloseIcon,
@@ -638,7 +639,7 @@ export default function UtilityBar({ show = true, scrolledPastHero = false }) {
                 </div>
 
                 <a
-                  href="mailto:mcpaconstruction.ph@gmail.com"
+                  href={COMPANY_MAILTO}
                   className="flex items-start gap-3 p-3 rounded-[6px] bg-neutral-50 dark:bg-white/[0.02] border border-neutral-200 dark:border-white/10 hover:border-amber-500/40 hover:bg-amber-500/[0.02] transition-colors group cursor-pointer"
                 >
                   <MailIcon className="w-4 h-4 text-amber-500 shrink-0 mt-0.5 group-hover:scale-105 transition-transform" />
@@ -647,7 +648,7 @@ export default function UtilityBar({ show = true, scrolledPastHero = false }) {
                       {t("emailInquiries")}
                     </div>
                     <div className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">
-                      mcpaconstruction.ph@gmail.com
+                      {COMPANY_EMAIL}
                     </div>
                   </div>
                   <span className="font-mono text-[9px] text-neutral-500 group-hover:text-amber-500 shrink-0 transition-colors">
@@ -656,7 +657,7 @@ export default function UtilityBar({ show = true, scrolledPastHero = false }) {
                 </a>
 
                 <a
-                  href="tel:+639171234567"
+                  href={COMPANY_TEL}
                   className="flex items-start gap-3 p-3 rounded-[6px] bg-neutral-50 dark:bg-white/[0.02] border border-neutral-200 dark:border-white/10 hover:border-amber-500/40 hover:bg-amber-500/[0.02] transition-colors group cursor-pointer"
                 >
                   <PhoneIcon className="w-4 h-4 text-amber-500 shrink-0 mt-0.5 group-hover:scale-105 transition-transform" />
@@ -665,7 +666,7 @@ export default function UtilityBar({ show = true, scrolledPastHero = false }) {
                       {t("phoneSupport")}
                     </div>
                     <div className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400 mt-0.5">
-                      +63 917 123 4567 / (044) 795 1234
+                      {COMPANY_PHONE}
                     </div>
                   </div>
                   <span className="font-mono text-[9px] text-neutral-500 group-hover:text-amber-500 shrink-0 transition-colors">

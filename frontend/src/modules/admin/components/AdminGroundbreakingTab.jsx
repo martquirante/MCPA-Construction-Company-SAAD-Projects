@@ -1,5 +1,6 @@
 "use client";
 
+import { COMPANY_EMAIL } from "@/modules/shared/companyIdentity";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   Calendar,
@@ -736,7 +737,7 @@ export default function AdminGroundbreakingTab({
           projectId: contractModalProject?.client_project_id,
           signerRole: "CONTRACTOR",
           signerName: contractorSignerName || "Engr. Raymart Quirante",
-          signerEmail: currentUser?.email || "legal@mcpabuilders.com",
+          signerEmail: currentUser?.email || COMPANY_EMAIL,
           signatureImageUrl: signatureValue,
           signatureData: signatureValue,
         }),
@@ -1906,7 +1907,7 @@ export default function AdminGroundbreakingTab({
                             General Building Contractor &amp; Architectural Engineering Consultancy
                           </p>
                           <p className="text-[9px] text-neutral-500 font-mono">
-                            Provincial Office: Bulacan, Philippines • contact@mcpadesignbuild.com
+                            Provincial Office: Bulacan, Philippines • {COMPANY_EMAIL}
                           </p>
                         </div>
                       </div>

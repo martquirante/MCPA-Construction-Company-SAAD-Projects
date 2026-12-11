@@ -1,6 +1,7 @@
 const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, "../../.env") });
 const db = require("../services/dbFailoverEngine");
+const { COMPANY_EMAIL, COMPANY_PHONE } = require("../config/companyIdentity");
 
 async function runCmsMigration() {
   console.log("=== STARTING MCPA BLOG & DYNAMIC CMS DATABASE MIGRATION ===");
@@ -222,9 +223,8 @@ async function runCmsMigration() {
 
     // Contact Information
     { page_key: "contact", section_key: "info", content_key: "address", content_type: "text", content_value: "2826 Le Cagayan Valley Rd, Tabang, Plaridel, Bulacan 3004, Philippines" },
-    { page_key: "contact", section_key: "info", content_key: "hotline", content_type: "text", content_value: "(+63) 949 775 8239" },
-    { page_key: "contact", section_key: "info", content_key: "email", content_type: "text", content_value: "contact@mcpaconstruction.com" },
-    { page_key: "contact", section_key: "info", content_key: "alt_email", content_type: "text", content_value: "mcpa.construction@gmail.com" },
+    { page_key: "contact", section_key: "info", content_key: "hotline", content_type: "text", content_value: COMPANY_PHONE },
+    { page_key: "contact", section_key: "info", content_key: "email", content_type: "text", content_value: COMPANY_EMAIL },
     { page_key: "contact", section_key: "info", content_key: "office_hours", content_type: "text", content_value: "Monday – Saturday: 8:00 AM – 5:00 PM" },
     { page_key: "contact", section_key: "info", content_key: "facebook_url", content_type: "text", content_value: "https://www.facebook.com/MCPA.ConstructionandSupply/" },
     { page_key: "contact", section_key: "info", content_key: "instagram_url", content_type: "text", content_value: "https://www.instagram.com/mcpa.constructionandsupply/" },

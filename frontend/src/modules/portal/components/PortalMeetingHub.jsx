@@ -1,5 +1,6 @@
 "use client";
 
+import { COMPANY_EMAIL, COMPANY_MAILTO, COMPANY_PHONE, COMPANY_TEL } from "@/modules/shared/companyIdentity";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   Calendar,
@@ -1584,18 +1585,18 @@ export default function PortalMeetingHub({
 
         <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-neutral-800 dark:text-neutral-200 shrink-0">
           <a
-            href="tel:+639178392011"
+            href={COMPANY_TEL}
             className="flex items-center gap-2 px-3 py-2 rounded-[6px] bg-neutral-100 hover:bg-neutral-200 dark:bg-white/[0.05] dark:hover:bg-white/10 border border-neutral-200 dark:border-white/5 transition-colors cursor-pointer"
           >
             <Phone className="w-3.5 h-3.5 text-amber-500" />
-            <span>+63 917 839 2011</span>
+            <span>{COMPANY_PHONE}</span>
           </a>
           <a
-            href="mailto:consultations@mcpaconstruction.com"
+            href={COMPANY_MAILTO}
             className="flex items-center gap-2 px-3 py-2 rounded-[6px] bg-neutral-100 hover:bg-neutral-200 dark:bg-white/[0.05] dark:hover:bg-white/10 border border-neutral-200 dark:border-white/5 transition-colors cursor-pointer"
           >
             <Mail className="w-3.5 h-3.5 text-amber-500" />
-            <span>consultations@mcpaconstruction.com</span>
+            <span>{COMPANY_EMAIL}</span>
           </a>
         </div>
       </div>

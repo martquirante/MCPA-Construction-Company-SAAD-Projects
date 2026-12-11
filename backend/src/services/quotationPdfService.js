@@ -1,6 +1,7 @@
 const PDFDocument = require("pdfkit");
 const fs = require("fs");
 const path = require("path");
+const { COMPANY_EMAIL, COMPANY_PHONE } = require("../config/companyIdentity");
 
 // Ensure standard fonts for serverless / lambda / container compatibility
 try {
@@ -170,7 +171,7 @@ function generateQuotationPdf(quotation = {}, clientProject = {}, clientBrief = 
         .text("2826 Le Cagayan Valley Rd, Tabang, Plaridel, Bulacan, Philippines", ML, leftY, { width: 250, align: "left", lineBreak: false });
       leftY += 9;
       doc.font("Helvetica").fontSize(6.5).fillColor(C_GRAY)
-        .text("contact@mcpaconstruction.com  |  +63 949 775 8239", ML, leftY, { width: 250, align: "left", lineBreak: false });
+        .text(`${COMPANY_EMAIL}  |  ${COMPANY_PHONE}`, ML, leftY, { width: 250, align: "left", lineBreak: false });
       leftY += 9;
       doc.font("Helvetica").fontSize(6.5).fillColor(C_GRAY)
         .text("PCAB License No. 49821 • Category A (General Building)", ML, leftY, { width: 250, align: "left", lineBreak: false });

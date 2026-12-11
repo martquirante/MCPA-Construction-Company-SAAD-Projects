@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { authFetch } from "@/modules/shared/authFetch";
+import { COMPANY_EMAIL, COMPANY_PHONE } from "@/modules/shared/companyIdentity";
 import {
   useCms,
   DEFAULT_CMS_THEME,
@@ -434,16 +435,15 @@ const PAGE_SECTIONS_SCHEMA = [
   {
     pageKey: "contact",
     label: "Contact & Inquiry Info",
-    description: "Headquarters address, phone numbers, official emails, hours, and social links.",
+    description: "Headquarters address, official contact details, hours, and social links.",
     sections: [
       {
         sectionKey: "info",
         title: "Headquarters & Official Channels",
         fields: [
           { key: "address", label: "Office Address", type: "text" },
-          { key: "hotline", label: "Direct Mobile / Viber Hotline", type: "text" },
-          { key: "email", label: "Primary Official Email", type: "text" },
-          { key: "alt_email", label: "Secondary Email", type: "text" },
+          { key: "hotline", label: "Direct Mobile / Viber Hotline", type: "text", fixedValue: COMPANY_PHONE },
+          { key: "email", label: "Official Email", type: "text", fixedValue: COMPANY_EMAIL },
           { key: "office_hours", label: "Business Operating Hours", type: "text" },
           { key: "facebook_url", label: "Facebook Page URL", type: "text" },
           { key: "instagram_url", label: "Instagram Profile URL", type: "text" },
@@ -2337,7 +2337,8 @@ export default function AdminCmsTab({ initialSection = "blog", mode = "all", sho
                         ) : (
                           <input
                             type="text"
-                            value={val}
+                            value={field.fixedValue ?? val}
+                            readOnly={field.fixedValue !== undefined}
                             onChange={(e) =>
                               handleContentFieldChange(
                                 currentPageSchema.pageKey,
@@ -2358,7 +2359,10 @@ export default function AdminCmsTab({ initialSection = "blog", mode = "all", sho
                     const knownKeys = new Set(section.fields.map((f) => f.key));
                     const sectionCustomData =
                       editableContentMap?.[currentPageSchema.pageKey]?.[section.sectionKey] || {};
-                    const extraKeys = Object.keys(sectionCustomData).filter((k) => !knownKeys.has(k));
+                    const isCompanyContact = currentPageSchema.pageKey === "contact" && section.sectionKey === "info";
+                    const extraKeys = Object.keys(sectionCustomData).filter(
+                      (key) => !knownKeys.has(key) && !(isCompanyContact && key === "alt_email")
+                    );
 
                     return extraKeys.map((cKey) => {
                       const cVal = sectionCustomData[cKey] ?? "";

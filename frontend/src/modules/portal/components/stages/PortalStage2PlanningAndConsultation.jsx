@@ -1,5 +1,6 @@
 "use client";
 
+import { COMPANY_EMAIL, COMPANY_PHONE } from "@/modules/shared/companyIdentity";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import Image from "next/image";
 import {
@@ -910,7 +911,7 @@ export default function PortalStage2PlanningAndConsultation({
             ? (currentUser?.fullName || currentUser?.name || "Engr. Raymart Quirante")
             : (currentUser?.fullName || currentUser?.full_name || "Client"),
           signerEmail: signRole === "CONTRACTOR"
-            ? (currentUser?.email || "legal@mcpabuilders.com")
+            ? (currentUser?.email || COMPANY_EMAIL)
             : (currentUser?.email || activeInquiry?.clientEmail || activeInquiry?.client_email || "client@mcpa.com"),
           signatureImageUrl,
         }),
@@ -2776,7 +2777,7 @@ export default function PortalStage2PlanningAndConsultation({
                       2826 Le Cagayan Valley Rd, Tabang, Plaridel, Bulacan, Philippines
                     </p>
                     <p className="text-[10px] text-neutral-500">
-                      Contact: (+63) 949 775 8239 | Email: contact@mcpaconstruction.com | PCAB License No.: 49821
+                      Contact: {COMPANY_PHONE} | Email: {COMPANY_EMAIL} | PCAB License No.: 49821
                     </p>
                   </div>
                 </div>

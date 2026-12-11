@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { io } from "socket.io-client";
 import { getSignalingServerUrl } from "../portal/utils/signalingUrl";
 import { useLanguage } from "../shared/LanguageContext";
+import { COMPANY_NAME } from "../shared/companyIdentity";
 import { CHATBOT_TRANSLATIONS } from "./chatbotTranslations";
 import {
   CloseIcon,
@@ -235,7 +236,7 @@ function AnimatedBotAvatar({ className = "", size = "md" }) {
   return (
     <div
       className={`relative shrink-0 select-none flex items-center justify-center ${className}`}
-      title="MCPA Assistant"
+      title={COMPANY_NAME}
     >
       <div
         className={`${sizeClasses} rounded-full ring-1 ring-amber-500/40 bg-neutral-900 border border-white/10 flex items-center justify-center shadow-xs overflow-hidden relative`}
@@ -255,41 +256,6 @@ function AnimatedBotAvatar({ className = "", size = "md" }) {
 }
 
 const SystemBotAvatar = AnimatedBotAvatar;
-
-/**
- * Human Admin Avatar with verified photo and fallback initials badge
- */
-function AdminAvatar({ name, avatarUrl }) {
-  const initials = (name || "Admin")
-    .replace(/^engr\.?\s+/i, "")
-    .replace(/^arch\.?\s+/i, "")
-    .split(" ")
-    .map((w) => w[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase() || "AD";
-
-  if (avatarUrl) {
-    return (
-      <div className="relative w-7 h-7 rounded-full overflow-hidden border border-amber-500/60 shadow-xs shrink-0 select-none">
-        <Image
-          src={avatarUrl}
-          alt={name || "Admin"}
-          fill
-          className="object-cover"
-          unoptimized
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className="w-7 h-7 rounded-full bg-gradient-to-br from-amber-500 to-amber-600 text-neutral-950 border border-amber-400 font-bold text-[10px] font-mono flex items-center justify-center shadow-xs shrink-0 select-none">
-      {initials}
-    </div>
-  );
-}
 
 /**
  * Typewriter Effect Component for streaming bot responses ("parang nagsusulat")
@@ -359,7 +325,7 @@ export default function ChatWidgetPanel({ onClose }) {
   const [questionInput, setQuestionInput] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [status, setStatus] = useState("BOT_ACTIVE"); // BOT_ACTIVE | AWAITING_HUMAN | HUMAN_ASSIGNED | HUMAN_ACTIVE | RESOLVED | CLOSED
-  const [assignedAdmin, setAssignedAdmin] = useState(null);
+  const [hasAssignedAdmin, setHasAssignedAdmin] = useState(false);
   const [animatingMessageId, setAnimatingMessageId] = useState(null);
   const isSubmittingRef = useRef(false);
 
@@ -445,7 +411,7 @@ export default function ChatWidgetPanel({ onClose }) {
                   if (isMounted && msgData.success) {
                     setSession(parsed);
                     setStatus(msgData.status || "BOT_ACTIVE");
-                    setAssignedAdmin(msgData.assignedAdmin || null);
+                    setHasAssignedAdmin(Boolean(msgData.assignedAdmin));
                     setMessages(msgData.messages || []);
                     setIsInitializing(false);
                     // Sync to Firebase in background
@@ -518,7 +484,7 @@ export default function ChatWidgetPanel({ onClose }) {
                 };
                 setSession(autoSession);
                 setStatus(autoData.status || "BOT_ACTIVE");
-                setAssignedAdmin(autoData.assignedAdmin || null);
+                setHasAssignedAdmin(Boolean(autoData.assignedAdmin));
                 setMessages(autoData.messages || []);
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(autoSession));
                 // Sync to Firebase
@@ -595,9 +561,7 @@ export default function ChatWidgetPanel({ onClose }) {
             if (data.status && data.status !== status) {
               setStatus(data.status);
             }
-            if (data.assignedAdmin) {
-              setAssignedAdmin(data.assignedAdmin);
-            }
+            setHasAssignedAdmin(Boolean(data.assignedAdmin));
             if (Array.isArray(data.messages) && data.messages.length > 0) {
               setMessages((prev) => {
                 const existingIds = new Set(prev.map((m) => String(m.message_id)));
@@ -727,9 +691,7 @@ export default function ChatWidgetPanel({ onClose }) {
         };
         setSession(newSession);
         setStatus(data.status);
-        if (data.assignedAdmin) {
-          setAssignedAdmin(data.assignedAdmin);
-        }
+        setHasAssignedAdmin(Boolean(data.assignedAdmin));
         setMessages(data.messages || []);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(newSession));
         // Sync to Firebase
@@ -1130,7 +1092,7 @@ export default function ChatWidgetPanel({ onClose }) {
     setNameInput("");
     setQuestionInput("");
     setStatus("BOT_ACTIVE");
-    setAssignedAdmin(null);
+    setHasAssignedAdmin(false);
     setIsEmailGateActive(false);
   };
 
@@ -1169,13 +1131,8 @@ export default function ChatWidgetPanel({ onClose }) {
       -------------------------------------------------------------------- */}
       <div className="relative z-10 flex items-center justify-between px-4 py-3 border-b border-neutral-200 dark:border-white/10 bg-white/80 dark:bg-[#0c0e12]/80 backdrop-blur-md shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          {/* Header Avatar: live agent's own photo once a human takes over, otherwise MCPA brand logo */}
           <div className="relative shrink-0 flex items-center justify-center">
-            {isLiveSupportMode && assignedAdmin ? (
-              <AdminAvatar name={assignedAdmin.fullName} avatarUrl={assignedAdmin.avatarUrl} />
-            ) : (
-              <AnimatedBotAvatar size="lg" />
-            )}
+            <AnimatedBotAvatar size="lg" />
             {/* Small active green online beacon */}
             <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#0c0e12]" />
           </div>
@@ -1183,9 +1140,7 @@ export default function ChatWidgetPanel({ onClose }) {
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="font-bold text-xs uppercase tracking-wider truncate text-neutral-900 dark:text-white font-sans">
-                {isLiveSupportMode && assignedAdmin?.fullName
-                  ? assignedAdmin.fullName
-                  : (t.headerTitle || "MCPA Support")}
+                {COMPANY_NAME}
               </span>
               {clientInfo?.isStage2or3 && (
                 <span className="px-1.5 py-0.2 rounded-[3px] bg-amber-500/15 border border-amber-500/30 text-[9px] font-mono font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 shrink-0">
@@ -1197,7 +1152,7 @@ export default function ChatWidgetPanel({ onClose }) {
             {/* Sub-status Indicator */}
             <p className="text-[10px] text-neutral-500 dark:text-neutral-400 truncate font-normal">
               {isLiveSupportMode
-                ? assignedAdmin
+                ? hasAssignedAdmin
                   ? t.statusHumanAssigned
                   : t.statusAwaitingHuman
                 : isResolvedMode
@@ -1289,7 +1244,7 @@ export default function ChatWidgetPanel({ onClose }) {
             <div className="flex items-center gap-1.5 px-0.5 select-none mb-0.5">
               <AnimatedBotAvatar size="sm" />
               <span className="text-[11px] font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400 font-bold">
-                MCPA ASSISTANT
+                {COMPANY_NAME}
               </span>
             </div>
 
@@ -1410,17 +1365,19 @@ export default function ChatWidgetPanel({ onClose }) {
               const isSystem = msg.sender_type === "SYSTEM";
 
               if (isSystem) {
+                const messageText = msg.message_text?.replace(
+                  /^.+ has joined the conversation to assist you\.$/i,
+                  `${COMPANY_NAME} has joined the conversation to assist you.`
+                );
                 return (
                   <div key={msg.message_id ? `sys_${msg.message_id}` : `sys_idx_${idx}`} className="text-center my-2 select-none">
                     <span className="inline-block px-3 py-1 rounded-[4px] bg-neutral-200/60 dark:bg-white/[0.04] text-[10px] font-mono text-neutral-500 dark:text-neutral-400 border border-neutral-200/80 dark:border-white/5 shadow-2xs">
-                      {msg.message_text}
+                      {messageText}
                     </span>
                   </div>
                 );
               }
 
-              const adminName = msg.sender_name || assignedAdmin?.fullName || (isHumanAdmin ? "MCPA Support Admin" : null);
-              const adminAvatar = msg.sender_avatar || assignedAdmin?.avatarUrl || null;
               const isCurrentlyTypewriting = isBot && msg.message_id === animatingMessageId;
               const timeFormatted = formatMessageTime(msg.created_at);
 
@@ -1432,24 +1389,17 @@ export default function ChatWidgetPanel({ onClose }) {
                   {/* Bot / Admin Avatar */}
                   {!isCustomer && (
                     <div className="shrink-0 mt-0.5">
-                      {isHumanAdmin ? (
-                        <AdminAvatar name={adminName} avatarUrl={adminAvatar} />
-                      ) : (
-                        <SystemBotAvatar />
-                      )}
+                      <SystemBotAvatar />
                     </div>
                   )}
 
                   {/* Message Bubble Container */}
                   <div className={`max-w-[85%] space-y-1.5`}>
-                    {/* Admin Display Name & Staff Badge */}
+                    {/* Public sender label for live support */}
                     {isHumanAdmin && (
                       <div className="flex items-center gap-1.5 select-none">
                         <span className="text-[11px] font-mono font-bold text-amber-600 dark:text-amber-400">
-                          {adminName}
-                        </span>
-                        <span className="px-1.5 py-0.2 rounded-[3px] bg-amber-500/15 border border-amber-500/30 text-[9px] font-mono font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-                          Staff
+                          {COMPANY_NAME}
                         </span>
                       </div>
                     )}

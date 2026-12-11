@@ -6,6 +6,7 @@ import Link from "next/link";
 import ScrollMorph from "./ScrollMorph";
 import { setReturnToCompletedHome } from "@/modules/home/homeState";
 import { useLanguage } from "./LanguageContext";
+import { COMPANY_EMAIL, COMPANY_MAILTO, COMPANY_PHONE, COMPANY_TEL } from "./companyIdentity";
 import { useCms } from "@/modules/cms/CmsContext";
 import {
   ArrowRightIcon,
@@ -35,8 +36,6 @@ export default function Footer() {
     "address",
     "2826 Le Cagayan Valley Rd, Tabang, Plaridel, Bulacan, Philippines"
   );
-  const contactHotline = getContent("contact", "info", "hotline", "(0949) 775 8239");
-  const contactEmail = getContent("contact", "info", "email", "mcpa.construction@gmail.com");
   const contactHours = getContent(
     "contact",
     "info",
@@ -353,10 +352,10 @@ export default function Footer() {
                   Direct Mobile / Viber
                 </p>
                 <a
-                  href={`tel:${contactHotline.replace(/[^0-9+]/g, "")}`}
+                  href={COMPANY_TEL}
                   className="text-neutral-900 dark:text-neutral-200 hover:text-amber-600 dark:hover:text-amber-400 text-sm block mt-0.5 transition-colors font-medium tabular-nums"
                 >
-                  {contactHotline}
+                  {COMPANY_PHONE}
                 </a>
                 <p className="text-neutral-500 dark:text-neutral-400 text-xs">
                   Available for Calls, SMS &amp; Viber
@@ -368,10 +367,10 @@ export default function Footer() {
                   Official Email
                 </p>
                 <a
-                  href={`mailto:${contactEmail}`}
+                  href={COMPANY_MAILTO}
                   className="text-amber-600 dark:text-amber-400 hover:underline text-xs"
                 >
-                  {contactEmail}
+                  {COMPANY_EMAIL}
                 </a>
               </div>
 

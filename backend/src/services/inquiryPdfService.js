@@ -1,6 +1,7 @@
 const PDFDocument = require("pdfkit");
 const fs = require("fs");
 const path = require("path");
+const { COMPANY_EMAIL } = require("../config/companyIdentity");
 
 // Ensure standard fonts for serverless compatibility
 try {
@@ -118,7 +119,7 @@ function generateInquiryPdf(brief = {}) {
       // Address and contact under logo with comfortable margin to prevent any text/logo overlap
       const headerTextY = hasLogo ? 68 : 56;
       doc.font("Helvetica").fontSize(7).fillColor(C_MUTED)
-        .text("2826 Le Cagayan Valley Rd, Tabang, Plaridel, Bulacan, Philippines • contact@mcpaconstruction.com", ML, headerTextY, { lineBreak: false });
+        .text(`2826 Le Cagayan Valley Rd, Tabang, Plaridel, Bulacan, Philippines • ${COMPANY_EMAIL}`, ML, headerTextY, { lineBreak: false });
 
       // Top-right status indicator (Text only, background pill completely removed per user request)
       const rightX = PW - MR - 160;

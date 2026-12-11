@@ -1,6 +1,7 @@
 import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import Script from "next/script";
+import { COMPANY_EMAIL, COMPANY_PHONE_NUMBER } from "@/modules/shared/companyIdentity";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
@@ -170,8 +171,8 @@ export default function RootLayout({ children }) {
                   "image": `${SITE_URL}/assets/hero-residence-day-wide-v2.jpg`,
                   "description":
                     "Full-service design and build contractor based in Plaridel, Bulacan specializing in custom residential homes, Build Now Pay Later programs, commercial warehouses, signed and sealed architectural plans, and construction supply across Bulacan, Metro Manila, and Central Luzon.",
-                  "telephone": "+63-949-775-8239",
-                  "email": "mcpa.construction@gmail.com",
+                  "telephone": COMPANY_PHONE_NUMBER,
+                  "email": COMPANY_EMAIL,
                   "priceRange": "₱₱₱",
                   "hasMap": "https://maps.app.goo.gl/hPB6X66NdhViSvCp7",
                   "address": {

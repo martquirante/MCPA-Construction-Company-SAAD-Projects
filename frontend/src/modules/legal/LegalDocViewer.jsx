@@ -1,5 +1,6 @@
 "use client";
 
+import { COMPANY_EMAIL, COMPANY_MAILTO, COMPANY_PHONE, COMPANY_TEL } from "@/modules/shared/companyIdentity";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -557,14 +558,14 @@ export default function LegalDocViewer({ initialDoc = "privacy" }) {
             </div>
             <div>
               <span className="text-neutral-500 block">Email:</span>
-              <a href="mailto:mcpa.construction@gmail.com" className="text-amber-600 dark:text-amber-400 hover:underline">
-                mcpa.construction@gmail.com
+              <a href={COMPANY_MAILTO} className="text-amber-600 dark:text-amber-400 hover:underline">
+                {COMPANY_EMAIL}
               </a>
             </div>
             <div>
               <span className="text-neutral-500 block">Direktang Linya:</span>
-              <a href="tel:+639497758239" className="hover:underline text-amber-600 dark:text-amber-400">
-                (0949) 775 8239 / +63 949 775 8239
+              <a href={COMPANY_TEL} className="hover:underline text-amber-600 dark:text-amber-400">
+                {COMPANY_PHONE}
               </a>
             </div>
           </div>
@@ -592,14 +593,14 @@ export default function LegalDocViewer({ initialDoc = "privacy" }) {
             </div>
             <div>
               <span className="text-neutral-500 block">Email:</span>
-              <a href="mailto:mcpa.construction@gmail.com" className="text-amber-600 dark:text-amber-400 hover:underline">
-                mcpa.construction@gmail.com
+              <a href={COMPANY_MAILTO} className="text-amber-600 dark:text-amber-400 hover:underline">
+                {COMPANY_EMAIL}
               </a>
             </div>
             <div>
               <span className="text-neutral-500 block">Direct Line:</span>
-              <a href="tel:+639497758239" className="hover:underline text-amber-600 dark:text-amber-400">
-                (0949) 775 8239 / +63 949 775 8239
+              <a href={COMPANY_TEL} className="hover:underline text-amber-600 dark:text-amber-400">
+                {COMPANY_PHONE}
               </a>
             </div>
           </div>
@@ -1234,7 +1235,7 @@ export default function LegalDocViewer({ initialDoc = "privacy" }) {
             Nagsasagawa ang aming mga safety officers ng regular at biglaang inspeksyon sa site linggu-linggo. Sinumang manggagawa o subcontractor na lumalabag sa mga pamantayan sa kaligtasan ay sumasailalim sa kaukulang aksyong pandisiplina o pag-aalis sa site.
           </p>
           <p>
-            Upang mag-ulat ng anumang obserbasyon sa kaligtasan o humingi ng kopya ng naaprubahang DOLE Construction Safety and Health Program (CSHP) para sa inyong proyekto, sumulat sa MCPA Safety Directorate sa <a href="mailto:mcpa.construction@gmail.com" className="text-amber-600 dark:text-amber-400 hover:underline">mcpa.construction@gmail.com</a>.
+            Upang mag-ulat ng anumang obserbasyon sa kaligtasan o humingi ng kopya ng naaprubahang DOLE Construction Safety and Health Program (CSHP) para sa inyong proyekto, sumulat sa MCPA Safety Directorate sa <a href={COMPANY_MAILTO} className="text-amber-600 dark:text-amber-400 hover:underline">{COMPANY_EMAIL}</a>.
           </p>
         </div>
       ) : (
@@ -1243,7 +1244,7 @@ export default function LegalDocViewer({ initialDoc = "privacy" }) {
             Our safety officers conduct unannounced site audits weekly. Any worker or subcontractor caught violating mandatory safety protocols faces disciplinary action, retraining, or removal from the site.
           </p>
           <p>
-            To report safety observations or request copies of our DOLE-approved Construction Safety and Health Program (CSHP) for your project, contact the MCPA Safety Directorate at <a href="mailto:mcpa.construction@gmail.com" className="text-amber-600 dark:text-amber-400 hover:underline">mcpa.construction@gmail.com</a>.
+            To report safety observations or request copies of our DOLE-approved Construction Safety and Health Program (CSHP) for your project, contact the MCPA Safety Directorate at <a href={COMPANY_MAILTO} className="text-amber-600 dark:text-amber-400 hover:underline">{COMPANY_EMAIL}</a>.
           </p>
         </div>
       ),
@@ -1631,21 +1632,21 @@ export default function LegalDocViewer({ initialDoc = "privacy" }) {
                   </a>
 
                   <a
-                    href="tel:+639497758239"
+                    href={COMPANY_TEL}
                     className="flex items-center gap-2 group hover:text-amber-600 dark:hover:text-amber-400 transition-colors cursor-pointer"
-                    title={isFil ? "Tawagan ang MCPA: (0949) 775 8239" : "Call MCPA: (0949) 775 8239"}
+                    title={`${isFil ? "Tawagan ang MCPA" : "Call MCPA"}: ${COMPANY_PHONE}`}
                   >
                     <Phone className="w-3.5 h-3.5 text-amber-500 shrink-0 group-hover:scale-110 transition-transform" />
-                    <span className="group-hover:underline underline-offset-2">(0949) 775 8239</span>
+                    <span className="group-hover:underline underline-offset-2">{COMPANY_PHONE}</span>
                   </a>
 
                   <a
-                    href="mailto:mcpa.construction@gmail.com"
+                    href={COMPANY_MAILTO}
                     className="flex items-center gap-2 group hover:text-amber-600 dark:hover:text-amber-400 transition-colors cursor-pointer"
-                    title={isFil ? "Mag-email sa MCPA: mcpa.construction@gmail.com" : "Email MCPA: mcpa.construction@gmail.com"}
+                    title={`${isFil ? "Mag-email sa MCPA" : "Email MCPA"}: ${COMPANY_EMAIL}`}
                   >
                     <Mail className="w-3.5 h-3.5 text-amber-500 shrink-0 group-hover:scale-110 transition-transform" />
-                    <span className="group-hover:underline underline-offset-2">mcpa.construction@gmail.com</span>
+                    <span className="group-hover:underline underline-offset-2">{COMPANY_EMAIL}</span>
                   </a>
                 </div>
                 <div className="pt-2">
@@ -1693,8 +1694,8 @@ export default function LegalDocViewer({ initialDoc = "privacy" }) {
                     <p className="font-bold text-neutral-950">HEADQUARTERS &amp; OPERATIONS DESK</p>
                     <p>2826 Le Cagayan Valley Road, Tabang</p>
                     <p>Plaridel, Bulacan 3004, Philippines</p>
-                    <p>Tel: +63 (0949) 775 8239</p>
-                    <p>Email: mcpa.construction@gmail.com</p>
+                    <p>Tel: {COMPANY_PHONE}</p>
+                    <p>Email: {COMPANY_EMAIL}</p>
                   </div>
                 </div>
 

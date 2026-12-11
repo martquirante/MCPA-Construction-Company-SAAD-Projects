@@ -3,6 +3,13 @@ const db = require("../services/dbFailoverEngine");
 const storage = require("../services/storageService");
 const realtimeService = require("../services/realtimeService");
 const companyKnowledgeService = require("../services/companyKnowledgeService");
+const { COMPANY_NAME, COMPANY_LOGO_URL, normalizePublicContactRow } = require("../config/companyIdentity");
+
+const BLOG_AUTHOR = {
+  author_name: COMPANY_NAME,
+  author_role: "MCPA Construction & Supply",
+  author_avatar: COMPANY_LOGO_URL,
+};
 
 const DEFAULT_THEME = {
   primaryColor: "#f59e0b",
@@ -129,11 +136,12 @@ class CmsController {
       if (search && String(search).trim()) {
         params.push(`%${String(search).trim()}%`);
         const idx = params.length;
+        params.push(COMPANY_NAME);
         conditions.push(`(
           p.title ILIKE $${idx} OR
           p.caption ILIKE $${idx} OR
           p.content ILIKE $${idx} OR
-          p.author_name ILIKE $${idx}
+          $${params.length}::text ILIKE $${idx}
         )`);
       }
 
@@ -196,6 +204,7 @@ class CmsController {
         }
 
         for (const post of posts) {
+          Object.assign(post, BLOG_AUTHOR);
           post.media = mediaByPost[post.post_id] || [];
           post.hashtags = tagsByPost[post.post_id] || [];
           const meta = typeof post.metadata === "string" ? JSON.parse(post.metadata || "{}") : (post.metadata || {});
@@ -251,7 +260,7 @@ class CmsController {
         return res.status(404).json({ success: false, message: "Post not found." });
       }
 
-      const post = postRes.rows[0];
+      const post = { ...postRes.rows[0], ...BLOG_AUTHOR };
 
       // Increment view count asynchronously
       db.query(`UPDATE blog_posts SET view_count = COALESCE(view_count, 0) + 1 WHERE post_id = $1`, [post.post_id]).catch(() => {});
@@ -303,9 +312,6 @@ class CmsController {
         caption_html,
         content,
         post_type = "update",
-        author_name,
-        author_role,
-        author_avatar,
         category_id,
         featured_image,
         status = "published",
@@ -356,8 +362,6 @@ class CmsController {
 
       // Blog posts & updates are always published under the company brand,
       // never the personal name/photo of the staff member who authored them.
-      const resolvedAuthorName = author_name || "MCPA Construction and Supply";
-      const resolvedAuthorRole = author_role || "MCPA Construction & Supply";
       const publishedAt = status === "published" ? new Date().toISOString() : null;
       const safeCategoryId = category_id && !isNaN(parseInt(category_id, 10)) ? parseInt(category_id, 10) : null;
       const safeScheduledFor = scheduled_for && String(scheduled_for).trim() ? scheduled_for : null;
@@ -379,9 +383,9 @@ class CmsController {
           content || effectiveCaption || "",
           post_type,
           req.user?.userId || req.user?.id || null,
-          resolvedAuthorName,
-          resolvedAuthorRole,
-          author_avatar || null,
+          BLOG_AUTHOR.author_name,
+          BLOG_AUTHOR.author_role,
+          BLOG_AUTHOR.author_avatar,
           safeCategoryId,
           resolvedFeatured,
           status,
@@ -519,8 +523,6 @@ class CmsController {
         caption_html,
         content,
         post_type,
-        author_name,
-        author_role,
         category_id,
         featured_image,
         status,
@@ -585,16 +587,17 @@ class CmsController {
            layout_preference = $12,
            link_preview = $13,
            metadata = $14,
+           author_avatar = $15,
            updated_at = NOW()
-         WHERE post_id = $15
+         WHERE post_id = $16
          RETURNING *`,
         [
           title !== undefined ? title : existing.title,
           effectiveCaption !== undefined ? effectiveCaption : existing.caption,
           content !== undefined ? content : existing.content,
           post_type !== undefined ? post_type : existing.post_type,
-          author_name !== undefined ? author_name : existing.author_name,
-          author_role !== undefined ? author_role : existing.author_role,
+          BLOG_AUTHOR.author_name,
+          BLOG_AUTHOR.author_role,
           safeCategoryId,
           resolvedFeatured,
           updatedStatus,
@@ -603,6 +606,7 @@ class CmsController {
           layout_preference !== undefined ? layout_preference : existing.layout_preference,
           link_preview !== undefined ? (link_preview ? JSON.stringify(link_preview) : null) : existing.link_preview,
           JSON.stringify(finalMetadata),
+          BLOG_AUTHOR.author_avatar,
           postId,
         ]
       );
@@ -769,9 +773,9 @@ class CmsController {
 
       const copyRes = await db.query(
         `INSERT INTO blog_posts (
-           title, slug, caption, content, post_type, author_id, author_name, author_role,
+           title, slug, caption, content, post_type, author_id, author_name, author_role, author_avatar,
            category_id, featured_image, status, layout_preference, link_preview, metadata
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'draft', $11, $12, $13)
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'draft', $12, $13, $14)
          RETURNING *`,
         [
           newTitle,
@@ -780,8 +784,9 @@ class CmsController {
           orig.content,
           orig.post_type,
           req.user?.userId || orig.author_id,
-          orig.author_name,
-          orig.author_role,
+          BLOG_AUTHOR.author_name,
+          BLOG_AUTHOR.author_role,
+          BLOG_AUTHOR.author_avatar,
           orig.category_id,
           orig.featured_image,
           orig.layout_preference,
@@ -1152,7 +1157,7 @@ class CmsController {
       }
 
       const result = await db.query(query, params);
-      const rows = result.rows || [];
+      const rows = (result.rows || []).map(normalizePublicContactRow).filter(Boolean);
 
       // Transform into structured nested dictionary for effortless frontend consumption
       const contentMap = {};
@@ -1191,8 +1196,9 @@ class CmsController {
       }
 
       const updatedRows = [];
-      for (const entry of batch) {
-        if (!entry.page_key || !entry.section_key || !entry.content_key) continue;
+      for (const input of batch) {
+        const entry = input && normalizePublicContactRow(input);
+        if (!entry?.page_key || !entry.section_key || !entry.content_key) continue;
         const valStr =
           typeof entry.content_value === "object"
             ? JSON.stringify(entry.content_value)

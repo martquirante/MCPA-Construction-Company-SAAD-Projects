@@ -1,5 +1,6 @@
 "use client";
 
+import { COMPANY_EMAIL, COMPANY_MAILTO, COMPANY_PHONE, COMPANY_TEL } from "@/modules/shared/companyIdentity";
 import { useMemo } from "react";
 import {
   ClipboardListIcon,
@@ -996,13 +997,13 @@ export default function DashboardTab({
 
               {/* Phone -> Call */}
               <a
-                href="tel:09497758239"
-                title="Call MCPA Headquarters ((0949) 775 8239)"
+                href={COMPANY_TEL}
+                title={`Call MCPA Headquarters: ${COMPANY_PHONE}`}
                 className="flex items-center justify-between p-2.5 rounded-lg text-xs text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100/70 dark:hover:bg-white/[0.04] transition-all group cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <PhoneIcon className="w-3.5 h-3.5 text-neutral-400 group-hover:text-amber-500 shrink-0 transition-colors" />
-                  <span className="truncate group-hover:underline underline-offset-2">(0949) 775 8239</span>
+                  <span className="truncate group-hover:underline underline-offset-2">{COMPANY_PHONE}</span>
                 </div>
                 <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 opacity-0 group-hover:opacity-100 transition-opacity uppercase tracking-wider shrink-0">
                   Call Office
@@ -1011,13 +1012,13 @@ export default function DashboardTab({
 
               {/* Email -> Mailto */}
               <a
-                href="mailto:mcpa.construction@gmail.com?subject=Inquiry%20-%20MCPA%20Construction"
-                title="Email mcpa.construction@gmail.com"
+                href={`${COMPANY_MAILTO}?subject=Inquiry%20-%20MCPA%20Construction`}
+                title={`Email ${COMPANY_EMAIL}`}
                 className="flex items-center justify-between p-2.5 rounded-lg text-xs text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100/70 dark:hover:bg-white/[0.04] transition-all group cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <MailIcon className="w-3.5 h-3.5 text-neutral-400 group-hover:text-amber-500 shrink-0 transition-colors" />
-                  <span className="truncate group-hover:underline underline-offset-2">mcpa.construction@gmail.com</span>
+                  <span className="truncate group-hover:underline underline-offset-2">{COMPANY_EMAIL}</span>
                 </div>
                 <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 opacity-0 group-hover:opacity-100 transition-opacity uppercase tracking-wider shrink-0">
                   Email

@@ -1,5 +1,6 @@
 "use client";
 
+import { COMPANY_PHONE } from "@/modules/shared/companyIdentity";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { authFetch } from "@/modules/shared/authFetch";
 import { UserPlusIcon, RadioIcon, SparklesIcon } from "lucide-react";
@@ -36,6 +37,7 @@ import {
   FacebookIcon,
 } from "@/modules/shared/Icons";
 import AdminEmptyState from "@/modules/admin/components/AdminEmptyState";
+import { resolveStaffDisplayName, resolveStaffPhoto } from "@/modules/admin/utils/staffIdentity";
 
 // ─── Utility Helpers ──────────────────────────────────────────────────────────
 function getAvatarGradient(name = "") {
@@ -682,7 +684,7 @@ function ClientWordDocument({ account, clientBriefs, photoDataUrl, logoDataUrl }
               Design &amp; Build Contractor • General Building &amp; Engineering Services
             </p>
             <p className="word-doc-company-sub">
-              Provincial Highway, Bulacan &amp; Metro Manila, Philippines • Contact: (044) 794-4822 / 0917-888-9999
+              Provincial Highway, Bulacan &amp; Metro Manila, Philippines • Contact: {COMPANY_PHONE}
             </p>
             <p className="word-doc-company-sub">
               System: SAAD Project Development &amp; Client Records System (mcpa-construction.vercel.app)
@@ -1357,7 +1359,7 @@ function ClientDossierModal({ account, clientBriefs, onClose }) {
       <td style="width: 65%;">
         <div class="company-title">MCPA CONSTRUCTION AND SUPPLY</div>
         <div class="company-sub">Design &amp; Build Contractor • General Building &amp; Engineering Services</div>
-        <div class="company-sub">Provincial Highway, Bulacan &amp; Metro Manila, Philippines • Contact: (044) 794-4822 / 0917-888-9999</div>
+        <div class="company-sub">Provincial Highway, Bulacan &amp; Metro Manila, Philippines • Contact: ${COMPANY_PHONE}</div>
         <div class="company-sub" style="font-size: 8pt; color: #64748b;">System: SAAD Project Development &amp; Client Records System</div>
       </td>
       <td style="width: 35%; text-align: right;">
@@ -2750,13 +2752,40 @@ function KpiCard({ label, value, sub, active, onClick, icon: Icon, tone = "all" 
 }
 
 // ─── Staff Account Card Component ─────────────────────────────────────────────
+function StaffProfileAvatar({ staff, displayName, sizeClasses }) {
+  const photoUrl = resolveStaffPhoto(staff);
+  const [failedUrl, setFailedUrl] = useState(null);
+  const frameClasses = `${sizeClasses} rounded-xl shrink-0`;
+
+  if (photoUrl && photoUrl !== failedUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={photoUrl}
+        alt={displayName}
+        className={`${frameClasses} object-cover border border-neutral-200/80 dark:border-white/10`}
+        onError={() => setFailedUrl(photoUrl)}
+      />
+    );
+  }
+
+  const colors = getAvatarGradient(displayName);
+  return (
+    <div
+      aria-hidden="true"
+      className={`${frameClasses} flex items-center justify-center font-bold text-white shadow-xs`}
+      style={{ background: `linear-gradient(135deg, ${colors[0]}, ${colors[1]})` }}
+    >
+      {getInitials(displayName)}
+    </div>
+  );
+}
+
 function StaffCard({ staff, onResend, isResending }) {
   const role = (staff.role || "admin").toLowerCase();
   const isAdmin = role === "admin" || role === "super_admin";
   const isPending = staff.account_status === "pending" || staff.has_pending_invite;
-  const displayName = isAdmin ? "MCPA Construction and Supply" : (staff.full_name || "Staff Member");
-  const initials = getInitials(displayName || staff.email);
-  const colors = getAvatarGradient(displayName || staff.email);
+  const displayName = resolveStaffDisplayName(staff);
 
   const roleMeta = {
     admin: {
@@ -2807,34 +2836,7 @@ function StaffCard({ staff, onResend, isResending }) {
 
         {/* Profile Details */}
         <div className="flex items-start gap-3.5 mb-4">
-          {isAdmin ? (
-            <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 p-2 flex items-center justify-center shrink-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/assets/mcpa-logo.svg"
-                alt="MCPA Construction and Supply"
-                className="w-full h-full object-contain"
-                onError={(e) => {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = "/assets/logo-white.svg";
-                }}
-              />
-            </div>
-          ) : staff.avatar_url && staff.avatar_url.trim().length > 5 ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={staff.avatar_url}
-              alt={displayName}
-              className="w-12 h-12 rounded-xl object-cover border border-neutral-200/80 dark:border-white/10 shrink-0"
-            />
-          ) : (
-            <div
-              className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-white text-sm shadow-xs shrink-0"
-              style={{ background: `linear-gradient(135deg, ${colors[0]}, ${colors[1]})` }}
-            >
-              {initials}
-            </div>
-          )}
+          <StaffProfileAvatar staff={staff} displayName={displayName} sizeClasses="w-12 h-12 text-sm" />
 
           <div className="min-w-0 flex-1">
             <h3 className="font-bold text-sm text-neutral-900 dark:text-white truncate">
@@ -3357,7 +3359,7 @@ export default function AccountsTab({ clientBriefs = [] }) {
     const q = staffSearchQuery.toLowerCase().trim();
     if (q) {
       const match =
-        (staff.full_name || "").toLowerCase().includes(q) ||
+        resolveStaffDisplayName(staff).toLowerCase().includes(q) ||
         (staff.email || "").toLowerCase().includes(q) ||
         (staff.phone_number || "").toLowerCase().includes(q) ||
         (staff.occupation || "").toLowerCase().includes(q) ||
@@ -4066,8 +4068,7 @@ export default function AccountsTab({ clientBriefs = [] }) {
                       {filteredStaff.map((staff) => {
                         const role = (staff.role || "admin").toLowerCase();
                         const isPending = staff.account_status === "pending" || staff.has_pending_invite;
-                        const initials = getInitials(staff.full_name || staff.email);
-                        const colors = getAvatarGradient(staff.full_name || staff.email);
+                        const displayName = resolveStaffDisplayName(staff);
 
                         const roleMeta = {
                           admin: {
@@ -4096,24 +4097,10 @@ export default function AccountsTab({ clientBriefs = [] }) {
                           <tr key={staff.user_id} className="hover:bg-neutral-50/70 dark:hover:bg-white/[0.02] transition-colors">
                             <td className="py-3.5 px-4">
                               <div className="flex items-center gap-3">
-                                {staff.avatar_url && staff.avatar_url.trim().length > 5 ? (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img
-                                    src={staff.avatar_url}
-                                    alt={staff.full_name}
-                                    className="w-9 h-9 rounded-xl object-cover border border-neutral-200/80 dark:border-white/10 shrink-0"
-                                  />
-                                ) : (
-                                  <div
-                                    className="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-white text-xs shadow-xs shrink-0"
-                                    style={{ background: `linear-gradient(135deg, ${colors[0]}, ${colors[1]})` }}
-                                  >
-                                    {initials}
-                                  </div>
-                                )}
+                                <StaffProfileAvatar staff={staff} displayName={displayName} sizeClasses="w-9 h-9 text-xs" />
                                 <div className="min-w-0">
                                   <div className="font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-                                    <span>{staff.full_name || "Unnamed"}</span>
+                                    <span>{displayName}</span>
                                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${roleMeta.pill}`}>
                                       <RoleIcon className="w-3 h-3" />
                                       <span>{roleMeta.label}</span>

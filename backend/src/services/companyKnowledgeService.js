@@ -11,6 +11,7 @@
 const path = require("path");
 require("dotenv").config({ path: path.resolve(__dirname, "../../.env") });
 const db = require("./dbFailoverEngine");
+const { COMPANY_EMAIL, COMPANY_PHONE, normalizePublicContactRow } = require("../config/companyIdentity");
 
 // Strict database table allowlist for public knowledge retrieval
 const ALLOWED_PUBLIC_TABLES = new Set([
@@ -38,8 +39,8 @@ const OFFICIAL_COMPANY_PROFILE = {
   name: "MCPA Construction and Supply",
   tagline: "Quality Construction · Direct Materials · Engineered to Last",
   headquarters: "2826 Le Cagayan Valley Rd, Tabang, Plaridel, Bulacan 3004, Philippines",
-  phone: "+63-949-775-8239",
-  email: "mcpa.construction@gmail.com",
+  phone: COMPANY_PHONE,
+  email: COMPANY_EMAIL,
   serviceAreas: ["Plaridel", "Malolos", "Bulacan", "Metro Manila", "Central Luzon"],
   businessHours: "Monday to Saturday, 8:00 AM to 5:00 PM (Closed on Sundays)",
   leadership: "Licensed Civil Engineers, Master Architects, and Construction Project Managers",
@@ -157,7 +158,9 @@ class CompanyKnowledgeService {
       if (cmsRes?.rows && cmsRes.rows.length > 0) {
         // Group by page and section
         const sectionMap = {};
-        for (const row of cmsRes.rows) {
+        for (const source of cmsRes.rows) {
+          const row = normalizePublicContactRow(source);
+          if (!row) continue;
           const key = `${row.page_key}-${row.section_key}`;
           if (!sectionMap[key]) {
             sectionMap[key] = {

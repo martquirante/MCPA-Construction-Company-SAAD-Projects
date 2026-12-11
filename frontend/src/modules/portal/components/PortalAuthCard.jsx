@@ -1,5 +1,6 @@
 "use client";
 
+import { COMPANY_EMAIL, COMPANY_MAILTO } from "@/modules/shared/companyIdentity";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -3639,7 +3640,7 @@ export default function PortalAuthCard({
                   <strong>6.1 Rights of the Client:</strong> Under Section 16 of R.A. 10173, the client possesses the: (a) <em>Right to be Informed</em>; (b) <em>Right to Access</em> personal records; (c) <em>Right to Rectify</em> inaccurate or outdated profile entries; (d) <em>Right to Object or Erasure</em>, subject to statutory constraints; and (e) <em>Right to File Complaints</em> with the National Privacy Commission.
                 </p>
                 <p>
-                  <strong>6.2 Data Protection Officer Contact:</strong> To exercise your privacy rights or submit inquiries, clients may reach our designated Data Protection Officer (DPO) at <strong>privacy@mcpaconstruction.com</strong>.
+                  <strong>6.2 Data Protection Officer Contact:</strong> To exercise your privacy rights or submit inquiries, clients may reach our designated Data Protection Officer (DPO) at <strong><a href={COMPANY_MAILTO}>{COMPANY_EMAIL}</a></strong>.
                 </p>
               </div>
 

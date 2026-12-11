@@ -1,6 +1,7 @@
 const PDFDocument = require("pdfkit");
 const fs = require("fs");
 const path = require("path");
+const { COMPANY_EMAIL, COMPANY_PHONE } = require("../config/companyIdentity");
 
 // Ensure standard PDFKit fallback fonts
 try {
@@ -243,7 +244,7 @@ function generateContractPdf(contractData = {}, options = {}) {
         .text("2826 Le Cagayan Valley Rd, Tabang, Plaridel, Bulacan, Philippines", headerTextX, currY + 28, { width: 300, align: "left", lineBreak: false });
 
       doc.font(F_REG).fontSize(7).fillColor(C_MUTED)
-        .text("Contact: (+63) 949 775 8239 | Email: contact@mcpaconstruction.com | PCAB Lic. No.: 49821", headerTextX, currY + 39, { width: 330, align: "left", lineBreak: false });
+        .text(`Contact: ${COMPANY_PHONE} | Email: ${COMPANY_EMAIL} | PCAB Lic. No.: 49821`, headerTextX, currY + 39, { width: 330, align: "left", lineBreak: false });
 
       // Top Right Reference Meta
       const rightMetaW = 150;

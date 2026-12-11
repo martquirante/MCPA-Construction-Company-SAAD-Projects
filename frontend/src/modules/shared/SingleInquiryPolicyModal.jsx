@@ -1,5 +1,6 @@
 "use client";
 
+import { COMPANY_PHONE, COMPANY_TEL } from "@/modules/shared/companyIdentity";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -234,16 +235,16 @@ export default function SingleInquiryPolicyModal({
                   Direct Mobile &amp; Viber
                 </span>
                 <a
-                  href="tel:+639497758239"
+                  href={COMPANY_TEL}
                   className="text-sm font-semibold text-neutral-900 dark:text-white font-mono hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
                 >
-                  +63 949 775 8239
+                  {COMPANY_PHONE}
                 </a>
               </div>
 
               <div className="flex items-center gap-1.5">
                 <a
-                  href="tel:+639497758239"
+                  href={COMPANY_TEL}
                   className="px-3 py-1.5 rounded-md bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-950 text-xs font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
                 >
                   <Phone className="w-3 h-3" />
@@ -251,7 +252,7 @@ export default function SingleInquiryPolicyModal({
                 </a>
                 <button
                   type="button"
-                  onClick={() => handleCopy("+63 949 775 8239", "phone")}
+                  onClick={() => handleCopy(COMPANY_PHONE, "phone")}
                   className="px-2.5 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 transition-colors cursor-pointer text-xs flex items-center gap-1 font-medium"
                 >
                   {copiedPhone ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}

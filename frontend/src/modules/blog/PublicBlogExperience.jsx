@@ -1,12 +1,13 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ClientNavbar from "@/modules/shared/ClientNavbar";
 import Footer from "@/modules/shared/Footer";
 import { useCms } from "@/modules/cms/CmsContext";
+import { COMPANY_NAME, COMPANY_ICON_URL } from "@/modules/shared/companyIdentity";
 import { SocialCrossPostBadges } from "./SocialCrossPostBadges";
 import SharePostModal from "./SharePostModal";
 import {
@@ -43,6 +44,15 @@ import {
 const API_BASE = process.env.NEXT_PUBLIC_BACKEND_GATEWAY_URL
   ? ""
   : (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+
+function CompactCompanyByline() {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+      <img src={COMPANY_ICON_URL} alt="" width={16} height={16} className="shrink-0 rounded-full" />
+      <span className="truncate">{COMPANY_NAME}</span>
+    </span>
+  );
+}
 
 function formatPublishDate(dateStr) {
   if (!dateStr) return "Just now";
@@ -607,6 +617,112 @@ export function LinkPreviewCard({ preview }) {
   );
 }
 
+function BlogCategoryFilters({ categories, selectedCategory, selectedHashtag, onSelect }) {
+  const filtersRef = useRef(null);
+  const scrollRef = useRef(null);
+  const categoriesRef = useRef(null);
+  const [edges, setEdges] = useState({ canScrollBack: false, canScrollForward: false });
+
+  const updateEdges = useCallback(() => {
+    const scrollArea = scrollRef.current;
+    const hasOverflow = categoriesRef.current.scrollWidth > filtersRef.current.clientWidth;
+    const canScrollBack = hasOverflow && scrollArea.scrollLeft > 1;
+    const canScrollForward = hasOverflow &&
+      scrollArea.scrollLeft < scrollArea.scrollWidth - scrollArea.clientWidth - 1;
+
+    setEdges((previous) => {
+      if (previous.canScrollBack === canScrollBack && previous.canScrollForward === canScrollForward) {
+        return previous;
+      }
+      return { canScrollBack, canScrollForward };
+    });
+  }, []);
+
+  useEffect(() => {
+    updateEdges();
+    const observer = new ResizeObserver(updateEdges);
+    observer.observe(filtersRef.current);
+    observer.observe(scrollRef.current);
+    observer.observe(categoriesRef.current);
+    return () => observer.disconnect();
+  }, [updateEdges]);
+
+  const scrollCategories = (direction) => {
+    const scrollArea = scrollRef.current;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scrollArea.scrollBy({
+      left: direction * Math.max(80, scrollArea.clientWidth - 32),
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+  };
+
+  const options = [{ slug: "all", name: "All Updates" }, ...categories];
+  const showScrollControls = edges.canScrollBack || edges.canScrollForward;
+
+  return (
+    <div ref={filtersRef} className="flex min-w-0 flex-1 items-center gap-2">
+      <div
+        ref={scrollRef}
+        role="group"
+        aria-label="Filter posts by category"
+        onScroll={updateEdges}
+        className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain no-scrollbar"
+      >
+        <div ref={categoriesRef} className="flex w-max items-center gap-2 p-1">
+          {options.map((category) => {
+            const isAll = category.slug === "all";
+            const isSelected = selectedCategory === category.slug && (!isAll || !selectedHashtag);
+            const selectedStyle = isAll
+              ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-950"
+              : "bg-amber-500 text-neutral-950";
+
+            return (
+              <button
+                key={category.slug}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => onSelect(category.slug)}
+                className={`flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${
+                  isSelected
+                    ? `border-transparent shadow-xs ${selectedStyle}`
+                    : "border-neutral-200 bg-white text-neutral-600 hover:border-amber-500/40 dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-400"
+                }`}
+              >
+                <span>{category.name}</span>
+                {category.post_count > 0 && (
+                  <span className="rounded-full bg-black/10 px-1.5 text-[10px] dark:bg-white/10">
+                    {category.post_count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {showScrollControls && (
+        <div className="flex shrink-0 gap-1">
+          {[
+            { direction: -1, label: "Scroll to previous categories", Icon: ChevronLeft, enabled: edges.canScrollBack },
+            { direction: 1, label: "Scroll to next categories", Icon: ChevronRight, enabled: edges.canScrollForward },
+          ].map(({ direction, label, Icon, enabled }) => (
+            <button
+              key={direction}
+              type="button"
+              aria-label={label}
+              disabled={!enabled}
+              onClick={() => scrollCategories(direction)}
+              className="flex size-9 cursor-pointer items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-600 transition-colors hover:border-amber-500/50 hover:text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 disabled:cursor-default disabled:opacity-40 dark:border-white/10 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:text-white"
+            >
+              <Icon className="size-4" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * Main Public Blog & Updates Experience Component
  */
@@ -663,7 +779,15 @@ export default function PublicBlogExperience({
         }
         if (catsRes.ok && active) {
           const cData = await catsRes.json();
-          setCategories(cData.categories || []);
+          const publishedCategories = (cData.categories || []).filter((category) => Number(category.post_count) > 0);
+          if (active) {
+            setCategories(publishedCategories);
+            setSelectedCategory((current) =>
+              current === "all" || publishedCategories.some((category) => category.slug === current)
+                ? current
+                : "all"
+            );
+          }
         }
         if (tagsRes.ok && active) {
           const tData = await tagsRes.json();
@@ -736,61 +860,32 @@ export default function PublicBlogExperience({
             </div>
           </div>
 
-          {/* Search, Category Filter & Trending Hashtags Bar */}
-          <div className="mt-8 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-            {/* Category Pills */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCategory("all");
-                  setSelectedHashtag("");
-                }}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                  selectedCategory === "all" && !selectedHashtag
-                    ? "bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 shadow-xs"
-                    : "bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-white/10 hover:border-amber-500/40"
-                }`}
-              >
-                All Updates
-              </button>
-              {categories.map((cat) => (
-                <button
-                  key={cat.category_id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedCategory(cat.slug);
-                    setSelectedHashtag("");
-                  }}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
-                    selectedCategory === cat.slug
-                      ? "bg-amber-500 text-neutral-950 shadow-xs"
-                      : "bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-white/10 hover:border-amber-500/40"
-                  }`}
-                >
-                  <span>{cat.name}</span>
-                  {cat.post_count > 0 && (
-                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/10 dark:bg-white/10">
-                      {cat.post_count}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
+          <div className="mt-8 flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
+            <BlogCategoryFilters
+              categories={categories}
+              selectedCategory={selectedCategory}
+              selectedHashtag={selectedHashtag}
+              onSelect={(category) => {
+                setSelectedCategory(category);
+                setSelectedHashtag("");
+              }}
+            />
 
             {/* Search Input */}
-            <div className="relative w-full md:w-72 shrink-0">
+            <div className="relative w-full shrink-0 lg:w-72">
               <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search posts, projects, tags..."
+                aria-label="Search posts, projects, and tags"
                 className="w-full pl-9 pr-8 py-2 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-white/10 text-xs sm:text-sm focus:border-amber-500 outline-none transition-colors"
               />
               {searchQuery && (
                 <button
                   type="button"
+                  aria-label="Clear search"
                   onClick={() => setSearchQuery("")}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 dark:hover:text-white cursor-pointer"
                 >
@@ -888,7 +983,7 @@ export default function PublicBlogExperience({
                         <div className="flex items-center gap-3">
                           <div className="w-11 h-11 rounded-full overflow-hidden bg-white dark:bg-neutral-900 border-2 border-amber-500/60 p-1 flex items-center justify-center shrink-0 shadow-xs">
                             <img
-                              src="/icon.png"
+                              src={COMPANY_ICON_URL}
                               alt="MCPA Logo"
                               className="w-full h-full object-contain rounded-full"
                               onError={(e) => {
@@ -903,7 +998,7 @@ export default function PublicBlogExperience({
                                 href={`/blog/${post.slug}`}
                                 className="font-bold text-sm sm:text-base text-neutral-950 dark:text-white hover:text-amber-500 transition-colors"
                               >
-                                MCPA Construction and Supply
+                                {COMPANY_NAME}
                               </Link>
                               <CheckCircle2 className="w-4 h-4 text-amber-500 fill-amber-500/20 shrink-0" title="Verified Official MCPA Account" />
                               {post.category_name && (
@@ -1107,6 +1202,7 @@ export default function PublicBlogExperience({
                             <span>{formatPublishDate(post.published_at)}</span>
                             <span>{post.likes_count || 0} ♥</span>
                           </div>
+                          <CompactCompanyByline />
                           {post.title && (
                             <Link href={`/blog/${post.slug}`}>
                               <h3 className="font-bold text-sm text-neutral-950 dark:text-white group-hover:text-amber-500 transition-colors line-clamp-2">
@@ -1188,8 +1284,8 @@ export default function PublicBlogExperience({
                             <Link href={`/blog/${post.slug}`} className="hover:text-amber-500 transition-colors line-clamp-2">
                               {post.title || post.caption?.substring(0, 60)}
                             </Link>
-                            <div className="text-[11px] font-normal text-neutral-500 mt-0.5">
-                              By MCPA Construction and Supply
+                            <div className="mt-0.5 font-normal">
+                              <CompactCompanyByline />
                             </div>
                           </td>
                           <td className="py-3.5 px-4 whitespace-nowrap">
@@ -1271,7 +1367,7 @@ export default function PublicBlogExperience({
                           <div className="flex items-center gap-2 text-xs text-neutral-500 font-mono">
                             <span>{formatPublishDate(post.published_at)}</span>
                             <span>·</span>
-                            <span>MCPA Construction and Supply</span>
+                            <CompactCompanyByline />
                           </div>
 
                           <Link href={`/blog/${post.slug}`}>

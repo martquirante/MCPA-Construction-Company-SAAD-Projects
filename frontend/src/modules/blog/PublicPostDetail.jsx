@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ClientNavbar from "@/modules/shared/ClientNavbar";
 import Footer from "@/modules/shared/Footer";
+import { COMPANY_NAME, COMPANY_ICON_URL } from "@/modules/shared/companyIdentity";
 import {
   FormattedPostText,
   PostMediaGallery,
@@ -142,8 +143,8 @@ export default function PublicPostDetail({ slug }) {
                 <div className="flex items-center gap-3.5">
                   <div className="w-12 h-12 rounded-full overflow-hidden bg-white dark:bg-neutral-900 border-2 border-amber-500/60 p-1 flex items-center justify-center shrink-0 shadow-sm">
                     <img
-                      src="/icon.png"
-                      alt="MCPA Construction and Supply"
+                      src={COMPANY_ICON_URL}
+                      alt={COMPANY_NAME}
                       className="w-full h-full object-contain rounded-full"
                       onError={(e) => {
                         e.currentTarget.onerror = null;
@@ -154,7 +155,7 @@ export default function PublicPostDetail({ slug }) {
                   <div>
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-base text-neutral-950 dark:text-white">
-                        MCPA Construction and Supply
+                        {COMPANY_NAME}
                       </span>
                       <CheckCircle2 className="w-4 h-4 text-amber-500" />
                     </div>

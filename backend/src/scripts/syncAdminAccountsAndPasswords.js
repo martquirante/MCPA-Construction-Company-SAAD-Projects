@@ -38,7 +38,7 @@ async function syncAccounts() {
       console.error(`  - Error removing extra accounts on ${name}:`, e.message);
     }
 
-    // 2. Upsert or ensure each of the 3 accounts exists, active, role=admin, full_name='MCPA Construction and Supply', avatar_url=null
+    // 2. Ensure the configured admin accounts exist with their own profile details.
     for (const email of KEEP_EMAILS) {
       try {
         const userCheck = await pool.query(`SELECT user_id, email, password_hash FROM users WHERE LOWER(email) = $1`, [email.toLowerCase()]);
@@ -57,7 +57,7 @@ async function syncAccounts() {
             ) VALUES (
               $1, 
               $2, 
-              'MCPA Construction and Supply', 
+              $1,
               'admin', 
               'active', 
               NULL, 
@@ -69,28 +69,24 @@ async function syncAccounts() {
         } else {
           // Update existing admin
           // For mcpa.construction and contact, update password to MCPAcons@2026
-          // For dbprojectmartquirante, keep existing password or update name/status/avatar
+          // Preserve the existing profile when syncing account status and passwords.
           if (email !== "dbprojectmartquirante@gmail.com") {
             await pool.query(`
               UPDATE users 
-              SET full_name = 'MCPA Construction and Supply',
-                  role = 'admin',
+              SET role = 'admin',
                   account_status = 'active',
                   invite_token = NULL,
                   invite_expires_at = NULL,
-                  avatar_url = NULL,
                   password_hash = $2
               WHERE LOWER(email) = $1;
             `, [email.toLowerCase(), passwordHash]);
           } else {
             await pool.query(`
               UPDATE users 
-              SET full_name = 'MCPA Construction and Supply',
-                  role = 'admin',
+              SET role = 'admin',
                   account_status = 'active',
                   invite_token = NULL,
-                  invite_expires_at = NULL,
-                  avatar_url = NULL
+                  invite_expires_at = NULL
               WHERE LOWER(email) = $1;
             `, [email.toLowerCase()]);
           }

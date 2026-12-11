@@ -1,6 +1,7 @@
 const PDFDocument = require("pdfkit");
 const fs = require("fs");
 const path = require("path");
+const { COMPANY_EMAIL, COMPANY_PHONE } = require("../config/companyIdentity");
 
 // Statically require standard fonts so Vercel's bundler (NFT) bundles them
 try {
@@ -99,8 +100,8 @@ const LEGAL_DOCS_DATA = {
             "For inquiries regarding your personal data, title privacy, or blueprint confidentiality, contact our dedicated Data Protection Officer:",
             "• Office: Data Protection Officer, MCPA Construction and Supply",
             "• Headquarters: 2826 Le Cagayan Valley Rd, Tabang, Plaridel, Bulacan 3004, Philippines",
-            "• Direct Phone / Viber: +63 (0949) 775 8239",
-            "• Official Email: mcpa.construction@gmail.com",
+            `• Direct Phone / Viber: ${COMPANY_PHONE}`,
+            `• Official Email: ${COMPANY_EMAIL}`,
             "• Operating Hours: Monday – Saturday: 8:00 AM – 5:00 PM PST"
           ]
         }
@@ -177,8 +178,8 @@ const LEGAL_DOCS_DATA = {
             "Para sa anumang katanungan ukol sa iyong datos at privacy, makipag-ugnayan sa aming opisyal na DPO:",
             "• Tanggapan: Data Protection Officer, MCPA Construction and Supply",
             "• Punong Tanggapan: 2826 Le Cagayan Valley Rd, Tabang, Plaridel, Bulacan 3004, Philippines",
-            "• Direct Phone / Viber: +63 (0949) 775 8239",
-            "• Opisyal na Email: mcpa.construction@gmail.com",
+            `• Direct Phone / Viber: ${COMPANY_PHONE}`,
+            `• Opisyal na Email: ${COMPANY_EMAIL}`,
             "• Oras ng Opisina: Lunes – Sabado: 8:00 AM – 5:00 PM PST"
           ]
         }
@@ -616,7 +617,7 @@ function generateLegalPdf(docType = "privacy", lang = "en") {
 
       doc.font(FONT_REG).fontSize(6.5).fillColor(MUTED_TEXT)
         .text("Headquarters: 2826 Le Cagayan Valley Rd, Tabang, Plaridel, Bulacan 3004, Philippines", textX, mastheadY + 25, { lineBreak: false })
-        .text("National Hotline / Viber: +63 (0949) 775 8239   |   Email: mcpa.construction@gmail.com", textX, mastheadY + 33, { lineBreak: false });
+        .text(`National Hotline / Viber: ${COMPANY_PHONE}   |   Email: ${COMPANY_EMAIL}`, textX, mastheadY + 33, { lineBreak: false });
 
 
       // Bottom masthead divider double rule

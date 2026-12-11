@@ -17,6 +17,27 @@ const aiModelRouter = require("../services/aiModelRouter");
 const companyKnowledgeService = require("../services/companyKnowledgeService");
 const { ensureChatbotSchema } = require("../services/chatbotSchema");
 const { DEFAULT_SETTINGS } = require("../services/chatbotSeedData");
+const { COMPANY_NAME, COMPANY_LOGO_URL } = require("../config/companyIdentity");
+
+const PUBLIC_SUPPORT_PROFILE = { fullName: COMPANY_NAME, avatarUrl: COMPANY_LOGO_URL };
+const SUPPORT_JOIN_NOTICE = `${COMPANY_NAME} has joined the conversation to assist you.`;
+
+function toPublicChatMessage(message) {
+  const sender = String(message.sender_type || "").toUpperCase();
+  const isAgent = ["ADMIN", "HUMAN_AGENT", "STAFF"].includes(sender);
+  if (isAgent || sender === "BOT") {
+    return {
+      ...message,
+      sender_type: isAgent ? "human_agent" : "BOT",
+      sender_name: COMPANY_NAME,
+      sender_avatar: COMPANY_LOGO_URL,
+    };
+  }
+  if (sender === "SYSTEM" && /^.+ has joined the conversation to assist you\.$/i.test(message.message_text?.trim())) {
+    return { ...message, message_text: SUPPORT_JOIN_NOTICE };
+  }
+  return message;
+}
 
 // Disposable email domains list to protect administrators against spam bots
 const DISPOSABLE_EMAIL_DOMAINS = new Set([
@@ -226,20 +247,6 @@ class ChatbotController {
               [row.conversation_id]
             );
 
-            let assignedAdmin = null;
-            if (row.assigned_admin_id) {
-              const adminRes = await db.query(
-                `SELECT full_name, avatar_url FROM public.users WHERE user_id = $1;`,
-                [row.assigned_admin_id]
-              );
-              if (adminRes?.rows?.[0]) {
-                assignedAdmin = {
-                  fullName: adminRes.rows[0].full_name,
-                  avatarUrl: adminRes.rows[0].avatar_url,
-                };
-              }
-            }
-
             return res.status(200).json({
               success: true,
               resumed: true,
@@ -248,9 +255,9 @@ class ChatbotController {
               customerName: cleanName,
               customerEmail: cleanEmail,
               status: row.status,
-              assignedAdmin,
+              assignedAdmin: row.assigned_admin_id ? PUBLIC_SUPPORT_PROFILE : null,
               language: row.language_pref || lang,
-              messages: msgsRes?.rows || [],
+              messages: (msgsRes?.rows || []).map(toPublicChatMessage),
             });
           }
         } catch (resumeErr) {
@@ -984,50 +991,24 @@ ${groundingSection}`;
         [conversationId]
       );
 
-      // Retrieve assigned administrator public profile if present
-      let assignedAdmin = null;
-      if (conv.assigned_admin_id) {
-        const adminRes = await db.query(
-          "SELECT full_name, avatar_url, role FROM public.users WHERE user_id = $1;",
-          [conv.assigned_admin_id]
-        );
-        if (adminRes?.rows?.[0]) {
-          assignedAdmin = {
-            fullName: adminRes.rows[0].full_name,
-            avatarUrl: adminRes.rows[0].avatar_url,
-            role: adminRes.rows[0].role,
-          };
-        }
-      }
-
       // Retrieve messages with sender user details
       const msgRes = await db.query(
         `SELECT m.message_id, m.conversation_id, m.sender_type, m.sender_id, m.message_text,
                 m.matched_faq_id, m.metadata, m.is_read, m.created_at,
                 u.full_name as sender_name, u.avatar_url as sender_avatar
          FROM public.chatbot_messages m
-         LEFT JOIN public.users u ON m.sender_id = u.user_id
+         LEFT JOIN public.users u ON m.sender_id = u.user_id AND m.sender_type = 'CUSTOMER'
          WHERE m.conversation_id = $1 AND m.message_id > $2
          ORDER BY m.message_id ASC;`,
         [conversationId, afterId]
       );
 
-      const messages = (msgRes?.rows || []).map((m) => {
-        const isAgent = m.sender_type === "ADMIN" || m.sender_type === "human_agent";
-        return {
-          ...m,
-          sender_type: isAgent ? "human_agent" : m.sender_type,
-          sender_name: m.sender_name || (isAgent ? (assignedAdmin?.fullName || "MCPA Administrator") : null),
-          sender_avatar: m.sender_avatar || (isAgent ? assignedAdmin?.avatarUrl : null),
-        };
-      });
-
       return res.json({
         success: true,
         status: conv.status,
         customerEmail: conv.customer_email,
-        assignedAdmin,
-        messages,
+        assignedAdmin: conv.assigned_admin_id ? PUBLIC_SUPPORT_PROFILE : null,
+        messages: (msgRes?.rows || []).map(toPublicChatMessage),
       });
     } catch (err) {
       console.error("[chatbotController] getConversationMessages error:", err);
@@ -1740,24 +1721,19 @@ ${groundingSection}`;
       );
 
       // Insert system notice
-      const sysMsg = `${admin.full_name} has joined the conversation to assist you.`;
       const msgRes = await db.query(
         `INSERT INTO public.chatbot_messages
          (conversation_id, sender_type, sender_id, message_text, is_read, created_at)
          VALUES ($1, 'SYSTEM', $2, $3, TRUE, CURRENT_TIMESTAMP)
          RETURNING *;`,
-        [conversationId, validAdminId, sysMsg]
+        [conversationId, validAdminId, SUPPORT_JOIN_NOTICE]
       );
 
       // Broadcast update
       realtimeService.broadcast("CHATBOT_CONVERSATION_UPDATED", {
         conversationId,
         status: "HUMAN_ASSIGNED",
-        assignedAdmin: {
-          userId: admin.user_id,
-          fullName: admin.full_name,
-          avatarUrl: admin.avatar_url,
-        },
+        assignedAdmin: PUBLIC_SUPPORT_PROFILE,
       });
 
       return res.json({
@@ -1856,14 +1832,7 @@ ${groundingSection}`;
       // Broadcast update
       realtimeService.broadcast("CHATBOT_MESSAGE_NEW", {
         conversationId,
-        message: {
-          ...savedMsg,
-          sender_type: "human_agent",
-          sender_name: admin.full_name,
-          sender_avatar: admin.avatar_url,
-          sender_admin_name: admin.full_name,
-          sender_admin_avatar: admin.avatar_url,
-        },
+        message: toPublicChatMessage(savedMsg),
       });
 
       return res.status(201).json({

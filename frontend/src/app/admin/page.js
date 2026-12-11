@@ -72,19 +72,12 @@ import {
 } from "@/modules/shared/Icons";
 import { INITIAL_PROJECTS, deduplicateProjects, broadcastProjectsChange, subscribeProjectsChange } from "@/modules/shared/projectsHelper";
 import { authFetch } from "@/modules/shared/authFetch";
+import { resolveStaffDisplayName, resolveStaffPhoto } from "@/modules/admin/utils/staffIdentity";
 
-export function resolveAdminAvatar(user) {
+function resolveAdminAvatar(user) {
   if (!user) return null;
-  const direct = user.avatar_url || user.avatarUrl;
-  if (
-    direct &&
-    typeof direct === "string" &&
-    direct.trim() &&
-    direct !== "null" &&
-    direct !== "undefined"
-  ) {
-    return direct.trim();
-  }
+  const direct = resolveStaffPhoto(user);
+  if (direct) return direct;
 
   const email = (user.email || "").toLowerCase().trim();
 
@@ -92,9 +85,7 @@ export function resolveAdminAvatar(user) {
   if (typeof window !== "undefined" && email) {
     try {
       const stored = localStorage.getItem(`mcpa_admin_avatar_${email}`);
-      if (stored && stored.trim() && stored !== "null" && stored !== "undefined") {
-        return stored.trim();
-      }
+      return resolveStaffPhoto({ avatar_url: stored });
     } catch {}
   }
 
@@ -154,19 +145,12 @@ export function getRoleBadgeMeta(role) {
   };
 }
 
-export function resolveStaffDisplayName(user) {
-  if (!user) return "MCPA Staff";
-  const raw = user.fullName || user.full_name || user.name || "";
-  const name = typeof raw === "string" ? raw.trim() : "";
-  // Legacy company placeholder names are not personal names; fall back to email.
-  const isPlaceholder = /^mcpa (construction( and supply| & supply)?|administrator|directorate)$/i.test(name);
-  if (name && !isPlaceholder) return name;
-  return user.email || name || "MCPA Staff";
-}
-
 function AdminAvatar({ user, sizeClasses = "w-8 h-8", textClasses = "text-xs" }) {
-  // Every staff member (admins included) shows their own uploaded photo.
-  // The MCPA logo is only a fallback when no personal photo exists.
+  const displayName = resolveStaffDisplayName(user);
+  const parts = displayName.split(/\s+/);
+  const initials = parts.length > 1
+    ? parts[0][0] + parts[parts.length - 1][0]
+    : displayName.slice(0, 2);
   const resolvedUrl = useMemo(() => resolveAdminAvatar(user), [user]);
   const [currentSrc, setCurrentSrc] = useState(resolvedUrl);
   const [hasFailed, setHasFailed] = useState(false);
@@ -186,31 +170,13 @@ function AdminAvatar({ user, sizeClasses = "w-8 h-8", textClasses = "text-xs" })
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={currentSrc}
-          alt={user?.fullName || user?.name || "MCPA Staff"}
+          alt={displayName}
           className="w-full h-full object-cover"
           referrerPolicy="no-referrer"
-          crossOrigin="anonymous"
           onError={() => setHasFailed(true)}
         />
       ) : (
-        <div className="relative w-full h-full p-1 flex items-center justify-center">
-          <Image
-            src="/assets/mcpa-logo.svg"
-            alt="MCPA Logo"
-            fill
-            unoptimized
-            className="object-contain p-0.5 block dark:hidden"
-            sizes="36px"
-          />
-          <Image
-            src="/assets/logo-white.svg"
-            alt="MCPA Logo"
-            fill
-            unoptimized
-            className="object-contain p-0.5 hidden dark:block"
-            sizes="36px"
-          />
-        </div>
+        <span aria-hidden="true">{initials.toUpperCase()}</span>
       )}
     </div>
   );

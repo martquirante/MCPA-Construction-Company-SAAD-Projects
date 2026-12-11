@@ -1,5 +1,6 @@
 "use client";
 
+import { COMPANY_EMAIL, COMPANY_MAILTO, COMPANY_PHONE, COMPANY_TEL } from "@/modules/shared/companyIdentity";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import PillarCard from "./PillarCard";
@@ -282,12 +283,12 @@ export default function QuickOverview() {
                 <span className="hover:underline">2826 Le Cagayan Valley Rd, Tabang, Plaridel, Bulacan</span>
               </a>
               <span className="hidden sm:inline text-neutral-700">·</span>
-              <a href="tel:+639497758239" className="hover:text-amber-500 dark:hover:text-amber-400 transition-colors">
-                Viber / Mobile: (0949) 775 8239
+              <a href={COMPANY_TEL} className="hover:text-amber-500 dark:hover:text-amber-400 transition-colors">
+                Viber / Mobile: {COMPANY_PHONE}
               </a>
               <span className="hidden sm:inline text-neutral-700">·</span>
-              <a href="mailto:mcpa.construction@gmail.com" className="hover:text-amber-500 dark:hover:text-amber-400 transition-colors">
-                mcpa.construction@gmail.com
+              <a href={COMPANY_MAILTO} className="hover:text-amber-500 dark:hover:text-amber-400 transition-colors">
+                {COMPANY_EMAIL}
               </a>
             </div>
           </div>
